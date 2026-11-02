@@ -12,10 +12,11 @@ public:
 		vertex = new vulkanUtils::SlugVertex();
 	}
 
-	void initSlugShader(uint32_t texDataW, 
-		uint32_t texDataH,
-		vk::DeviceSize texSize,
-		void* texData,
+	void initSlugShader(
+		uint32_t bandDataW, 
+		uint32_t bandDataH,
+		vk::DeviceSize bandSize,
+		void* bandData,
 		uint32_t curveDataW, 
 		uint32_t curveDataH, 
 		vk::DeviceSize curveSize,
@@ -24,17 +25,17 @@ public:
 		vk::Format formatCurve
 	) {
 		// TEXTURE DATA COMPLETE
-		MonsterTexture texTexture = MonsterTexture();
+		MonsterTexture bandTexture = MonsterTexture();
 		MonsterTexture curveTexture = MonsterTexture();
 		GDBuilderCxt->monster->_createTextureImage(
-			texDataW,
-			texDataH,
+			bandDataW,
+			bandDataH,
 			formatTex,
 			vk::ImageLayout::eShaderReadOnlyOptimal,
 			vk::ImageUsageFlagBits::eSampled,
-			texSize,
-			texData,
-			&texTexture.textureImage
+			bandSize,
+			bandData,
+			&bandTexture.textureImage
 		);
 		GDBuilderCxt->monster->_createTextureImage(
 			curveDataW,
@@ -46,16 +47,15 @@ public:
 			curveData,
 			&curveTexture.textureImage
 		);
-		texTexture.textureImageView = GDBuilderCxt->monster->createImageView(*texTexture.textureImage, formatTex, vk::ImageAspectFlagBits::eColor);
+		bandTexture.textureImageView = GDBuilderCxt->monster->createImageView(*bandTexture.textureImage, formatTex, vk::ImageAspectFlagBits::eColor);
 		curveTexture.textureImageView = GDBuilderCxt->monster->createImageView(*curveTexture.textureImage, formatCurve, vk::ImageAspectFlagBits::eColor);
 
-		texTexture.descriptorType = vk::DescriptorType::eSampledImage;
+		bandTexture.descriptorType = vk::DescriptorType::eSampledImage;
 		curveTexture.descriptorType = vk::DescriptorType::eSampledImage;
-		texTexture.imgLayout = vk::ImageLayout::eShaderReadOnlyOptimal;
+		bandTexture.imgLayout = vk::ImageLayout::eShaderReadOnlyOptimal;
 		curveTexture.imgLayout = vk::ImageLayout::eShaderReadOnlyOptimal;
-		textures.push_back(std::move(texTexture));
 		textures.push_back(std::move(curveTexture));
-
+		textures.push_back(std::move(bandTexture));
 	}
 
 

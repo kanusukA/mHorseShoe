@@ -5,9 +5,16 @@
 
 
 #include <slughorn/slughorn.hpp>
+#include <slughorn/render.hpp>
+
+#define GLM_ENABLE_EXPERIMENTAL
+#include <glm/gtx/string_cast.hpp>
 
 
 const static std::vector<glm::vec2> QuadFormat = { {0,1}, {1,1}, {1,0}, {0,0} };
+
+constexpr static float fontSize = 40.0f;
+static constexpr slughorn::slug_t EXPAND = 0.01;
 
 struct SlugVertexUBO {
 	glm::vec4 viewport;
@@ -33,6 +40,7 @@ static vk::Format slugToVkFormat(const SlugFormat& format) {
 		break;
 	case SlugFormat::RG16UI:
 		return vk::Format::eR16G16Uint;
+		//return vk::Format::eR32G32B32A32Uint; // MODIFICATION
 		break;
 	case SlugFormat::RGBA8:
 		return vk::Format::eR8G8B8A8Unorm;
@@ -119,67 +127,175 @@ public:
 		int index = 0;
 
 		mesh.push_back(MeshData());
+
+		auto bandTextureData = fontAtlas.getBandTextureData().bytes;
+		
 		
 		for (size_t i = 0; i < str.size(); i++)
 		{
 			auto shape = fontAtlas.getShape(slughorn::Key(str[i]));
 
+			auto quad = shape->computeQuad(slughorn::Transform());
+
+			glm::mat4x4 positions = {
+				{quad.x0 + m_advance, 0, quad.y0,  1},
+				{quad.x1 + m_advance, 0, quad.y0,  1},
+				{quad.x1 + m_advance, 0,quad.y1,  1},
+				{quad.x0 + m_advance, 0,quad.y1,  1},
+			};
+
+			
+			auto emX0 = (float)shape->bearingX - EXPAND;
+			auto emY0 = (float)(shape->bearingY - shape->height) - EXPAND;
+			auto emX1 = (float)(shape->bearingX - shape->width) + EXPAND;
+			auto emY1 = (float)shape->bearingY + EXPAND;
+			
+
+			glm::mat4x4 emCoords = {
+				{emX0, emY0 , 0 , 0},
+				{emX1, emY0 , 1 , 0},
+				{emX1, emY1 , 1 , 1},
+				{emX0, emY1 , 0 , 1}
+			};
+
+			std::cout << "POSITIONS : " << glm::to_string(positions) << std::endl;
+			std::cout << "EMCOORDS : " << glm::to_string(emCoords) << std::endl;
+
+			auto render =  slughorn::render::decode(fontAtlas, slughorn::Key(str[i]));
+			ResourceHandler::GetInstance()->openSaveFile("Curve Data" + std::to_string(i));
+			for (auto& curve : render.curves)
+			{
+				ResourceHandler::GetInstance()->writeToSaveFile("(");
+				ResourceHandler::GetInstance()->writeToSaveFile("(");
+				ResourceHandler::GetInstance()->writeToSaveFile((std::to_string(curve.x1) + "," + std::to_string(curve.y1)).c_str());
+				ResourceHandler::GetInstance()->writeToSaveFile("),");
+				ResourceHandler::GetInstance()->writeToSaveFile("(");
+				ResourceHandler::GetInstance()->writeToSaveFile(( std::to_string(curve.x2) + "," + std::to_string(curve.y2)).c_str());
+				ResourceHandler::GetInstance()->writeToSaveFile("),");
+				ResourceHandler::GetInstance()->writeToSaveFile("(");
+				ResourceHandler::GetInstance()->writeToSaveFile(( std::to_string(curve.x3) + "," + std::to_string(curve.y3)).c_str());
+				ResourceHandler::GetInstance()->writeToSaveFile(")");
+				ResourceHandler::GetInstance()->writeToSaveFile("),");
+			}
+			ResourceHandler::GetInstance()->closeSaveFile();
 			/*const float extX = float(shape->bandMaxX + 1) / shape->bandScaleX;
 			const float extY = float(shape->bandMaxY + 1) / shape->bandScaleY;
 
 			const float minX = -shape->bandOffsetX / shape->bandScaleX;
 			const float minY = -shape->bandOffsetY / shape->bandScaleY;*/
 			// per vertex
+
+			//const size_t elems = bandTextureData.size();
+			//const size_t bytes = elems * sizeof(bandTextureData[0]);   // adapt if it's not an array type
+			//const size_t texels = bytes / 4;                           // RG16UI = 4 bytes per texel
+			//printf("band buffer: elems=%zu elemSize=%zu bytes=%zu texels=%zu data=%p\n",
+			//	elems, sizeof(bandTextureData[0]), bytes, texels, (const void*)bandTextureData.data());
+			//printf("texels %% 4096 = %zu, rows = %zu\n", texels % 4096, texels / 4096);
+
+			//const size_t first = size_t(shape->bandTexY) * 4096 + shape->bandTexX;
+			//const uint32_t nH = shape->bandMaxY + 1, nV = shape->bandMaxX + 1;
+			//printf("bandTex (%u, %u) -> first texel %zu, needs through %zu\n",
+			//	shape->bandTexX, shape->bandTexY, first, first + nH + nV);
+
+			//if (texels == 0 || first + nH + nV > texels) {
+			//	printf("header range is outside the buffer, skipping\n");
+			//}
+			//else {
+			//	const uint16_t* t = reinterpret_cast<const uint16_t*>(bandTextureData.data());
+			//	for (uint32_t i = 0; i < nH + nV; ++i)
+			//		printf("%s%u: x=%u y=%u\n", i < nH ? "H" : "V", i,
+			//			t[(first + i) * 2], t[(first + i) * 2 + 1]);
+			//}
+
+
+			
+			
+
 			for (size_t vert = 0; vert < 4; vert++)
 			{
-				
+				// SLUGHORN METHOD
 				vulkanUtils::SlugVertex slugVert = vulkanUtils::SlugVertex();
 
-				const float sx = QuadFormat[vert].x;   // 0 = min edge, 1 = max edge
-				const float sy = QuadFormat[vert].y;
+				slugVert.emCoord = emCoords[vert];
 
+				slugVert.band = {
+					shape->bandScaleX, shape->bandScaleY,
+					shape->bandOffsetX, shape->bandOffsetY
+				};
+
+				slugVert.tex = {
+					shape->bandTexX, shape->bandTexY,
+					shape->bandMaxX, shape->bandMaxY
+				};
+				
+				// position
+				slugVert.pos = positions[vert];
 				
 
-				const float emX = shape->bearingX + sx * shape->width;
-				const float emY = (shape->bearingY - shape->height) + sy * shape->height;
+				//const float sx = QuadFormat[vert].x;   // 0 = min edge, 1 = max edge
+				//const float sy = QuadFormat[vert].y;
 
-				slugVert.tex.x = emX;
-				slugVert.tex.y = emY;
+				///*const float minX = -shape->bandOffsetX / shape->bandScaleX;
+				//const float minY = -shape->bandOffsetY / shape->bandScaleY;
+				//const float extX = float(shape->bandMaxX + 1) / shape->bandScaleX;
+				//const float extY = float(shape->bandMaxY + 1) / shape->bandScaleY;
 
-				// 1 - fontScale
-				/*slugVert.pos.x = m_advance + (emX - shape->originX) * 1;
-				slugVert.pos.y = (emY - shape->originY) * 1;*/
-				slugVert.pos.x = m_advance + emX;
-				slugVert.pos.y = emY;
-				//slugVert.pos.x = (m_advance + (shape->width * QuadFormat[vert].x)); // model position x
-				//slugVert.pos.y = (shape->height * QuadFormat[vert].y); // model position y  // TODO minus 8 is for testing only and should be removed 
-				//slugVert.pos.z = 1.0f; // model normal x
-				//slugVert.pos.w = 0.0f; // model normal y
+				//const float emX = minX + sx * extX;
+				//const float emY = minY + sy * extY;*/
 
-				slugVert.pos.z = sx * 2.0f - 1.0f;
-				slugVert.pos.w = sy * 2.0f - 1.0f;
+				//const float emX = (shape->bearingX + shape->width + EXPAND) * QuadFormat[vert].x;
+				//const float emY = (shape->bearingY + shape->height + EXPAND) * QuadFormat[vert].y;
 
-				// location of band in texture
-				// 31       16       0
-				// | band Y | band X |
-				// 31       16       0
-				//slugVert.tex.z = static_cast<uint16_t>(shape->bandTexX) | (static_cast<uint16_t>(shape->bandTexY) << 16);
-				
-				// band index and flags
-				//slugVert.tex.w = static_cast<char>(shape->bandMaxX) | (static_cast<char>(shape->bandMaxY) << 16);
+				//slugVert.tex.x = emX;
+				//slugVert.tex.y = emY;
 
-				uint32_t packed_tex_z = static_cast<uint16_t>(shape->bandTexX) | (static_cast<uint16_t>(shape->bandTexY) << 16);
-				uint32_t packed_tex_w = static_cast<uint32_t>(shape->bandMaxX) | (static_cast<uint32_t>(shape->bandMaxY) << 16);
+				//// 1 - fontScale
+				///*slugVert.pos.x = m_advance + (emX - shape->originX) * 1;
+				//slugVert.pos.y = (emY - shape->originY) * 1;*/
+				///*slugVert.pos.x = m_advance + ;
+				//slugVert.pos.y = emY * fontSize;*/
+				//slugVert.pos.x = m_advance + (shape->width * QuadFormat[vert].x); // model position x
+				//slugVert.pos.y = shape->height * QuadFormat[vert].y; // model position y  // TODO minus 8 is for testing only and should be removed 
+				////slugVert.pos.z = 1.0f; // model normal x
+				////slugVert.pos.w = 0.0f; // model normal y
+				//slugVert.pos.z = sx * 2.0f - 1.0f;
+				//slugVert.pos.w = sy * 2.0f - 1.0f;
 
-				slugVert.tex.z = std::bit_cast<float>(packed_tex_z);
-				slugVert.tex.w = std::bit_cast<float>(packed_tex_w);
+				//// location of band in texture
+				//// 31       16       0
+				//// | band Y | band X |
+				//// 31       16       0
+				////slugVert.tex.z = static_cast<uint16_t>(shape->bandTexX) | (static_cast<uint16_t>(shape->bandTexY) << 16);
+				//
+				//// band index and flags
+				////slugVert.tex.w = static_cast<char>(shape->bandMaxX) | (static_cast<char>(shape->bandMaxY) << 16);
+				//uint32_t packed_tex_z = static_cast<uint16_t>(shape->bandTexX) | (static_cast<uint16_t>(shape->bandTexY) << 16);
+				//uint32_t packed_tex_w = static_cast<uint32_t>(shape->bandMaxX) | (static_cast<uint32_t>(shape->bandMaxY) << 16);
+
+				//slugVert.tex.z = std::bit_cast<float>(packed_tex_z);
+				//slugVert.tex.w = std::bit_cast<float>(packed_tex_w);
 
 
-				slugVert.jac = {1.0f, 0.0f, 0.0f, 1.0f};
+				//slugVert.jac = {1.0f / fontSize, 0.0f, 0.0f, 1.0f / fontSize};
 
-				slugVert.ban = { shape->bandScaleX, shape->bandScaleY, shape->bandOffsetX, shape->bandOffsetY };
+				//const float bw = float(shape->bandMaxX + 1) / shape->width;
+				//const float bh = float(shape->bandMaxY + 1) / shape->height;
+				//slugVert.ban = { bw, bh,
+				//				 -shape->bearingX * bw,
+				//				 -(shape->bearingY - shape->height) * bh };
+
+				//slugVert.ban = { shape->bandScaleX, shape->bandScaleY, shape->bandOffsetX, shape->bandOffsetY };
 
 				slugVert.color = { 0.5f, 0.1f, 0.1f, 1.0f };
+
+				/*float minX = -shape->bandOffsetX / shape->bandScaleX;
+				float minY = -shape->bandOffsetY / shape->bandScaleY;
+				float extX = float(shape->bandMaxX + 1) / shape->bandScaleX;
+				float extY = float(shape->bandMaxY + 1) / shape->bandScaleY;
+				printf("band box: x[%f..%f] y[%f..%f]\n", minX, minX + extX, minY, minY + extY);
+				printf("quad box: x[%f..%f] y[%f..%f]\n",
+					(float)shape->bearingX, (float)(shape->bearingX + shape->width),
+					(float)(shape->bearingY - shape->height), (float)shape->bearingY);*/
 
 				slugVertices.push_back(std::move(slugVert));
 
@@ -188,11 +304,11 @@ public:
 			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 4));
 			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 3));
 			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 2));
+			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 4));
 			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 2));
 			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 1));
-			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 4));
 
-			m_advance += shape->advance * QuadFormat[0].y;
+			m_advance += shape->advance;
 			
 			
 		}

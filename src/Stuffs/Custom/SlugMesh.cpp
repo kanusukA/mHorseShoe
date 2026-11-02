@@ -7,28 +7,36 @@
 
 void SlugMesh::initFontAtlas(const std::filesystem::path& fontPath)
 {
+	if (!std::filesystem::exists(fontPath))
+	{
+		throw std::runtime_error("INVALID FONTPATH");
+	}
 	bool result = slughorn::freetype::loadAsciiFont(fontPath, fontAtlas);
 	if (result)
 	{
 		fontAtlas.build();
 		if (fontAtlas.isBuilt())
 		{
-			slughorn::Atlas::TextureData texData = fontAtlas.getBandTextureData();
-			slughorn::Atlas::TextureData curveData = fontAtlas.getCurveTextureData();
-			vk::DeviceSize texSize = texData.bytes.size() * sizeof(uint8_t);
-			vk::DeviceSize curveSize = curveData.bytes.size() * sizeof(uint8_t);
+			slughorn::Atlas::TextureData bandTexData = fontAtlas.getBandTextureData();
+			slughorn::Atlas::TextureData curveTexData = fontAtlas.getCurveTextureData();
+			vk::DeviceSize bandSize = bandTexData.bytes.size() * sizeof(uint8_t);
+			vk::DeviceSize curveSize = curveTexData.bytes.size() * sizeof(uint8_t);
+
+			vk::DeviceSize bandBytePerTexSize = size_t(bandTexData.width) * bandTexData.height * bandTexData.bytesPerTexel(bandTexData.format);
+			vk::DeviceSize curveBytePerTexSize = size_t(curveTexData.width) * curveTexData.height * curveTexData.bytesPerTexel(curveTexData.format);
 			
+
 			slugShader->initSlugShader(
-				texData.width, 
-				texData.height, 
-				texSize,
-				texData.bytes.data(),
-				curveData.width, 
-				curveData.height, 
-				curveSize,
-				curveData.bytes.data(),
-				slugToVkFormat(texData.format), 
-				slugToVkFormat(curveData.format)
+				bandTexData.width,
+				bandTexData.height,
+				bandBytePerTexSize,
+				bandTexData.bytes.data(),
+				curveTexData.width,
+				curveTexData.height,
+				curveBytePerTexSize,
+				curveTexData.bytes.data(),
+				slugToVkFormat(bandTexData.format), //convert 
+				slugToVkFormat(curveTexData.format)
 			);
 
 			return;

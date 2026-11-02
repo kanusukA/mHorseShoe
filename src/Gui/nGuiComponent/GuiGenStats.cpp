@@ -19,5 +19,8 @@ void GuiGenStatsView::view()
 	ImGui::Text("Mouse Y : "); ImGui::SameLine();
 	TextFloatP(model->debugStats->mouseYrel);
 
+	ImGui::Text("CAMERA SPEED : "); ImGui::SameLine();
+	TextFloatP(model->cameraSpeed);
+
 	ImGui::End();
 }

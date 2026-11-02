@@ -8,8 +8,11 @@ public:
 	ImguiDebugStats* debugStats;
 	GuiGenStatsModelComponent(const char* name_p) : ModelComponent(name_p) {};
 
+	float* cameraSpeed = nullptr;
+
 	void init() override {
 		debugStats = this->gdSource->_debugStats;
+		cameraSpeed = &gdSource->getCaseHandler()->monster->camera->movSpeed;
 	}
 };
 

@@ -30,6 +30,11 @@ void Feel::setupDefaultKeys() {
 	mappedKeys.windowGrab = setKey(SDLK_G, MKEY_WINDOW_GRAB);
 	mappedKeys.windowGrab->setLocking(true);
 
+
+	mappedKeys.speedInc = setKey(SDLK_RIGHTBRACKET, MKEY_SPEED_INC);
+	mappedKeys.speedInc->setLocking(true);
+	mappedKeys.speedDec = setKey(SDLK_LEFTBRACKET, MKEY_SPEED_DEC);
+	mappedKeys.speedDec->setLocking(true);
 }
 
 void Feel::setupDefaultEvents() {

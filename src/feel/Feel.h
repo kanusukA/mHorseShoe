@@ -4,6 +4,16 @@
 
 #include <mutex>
 
+//ADDING NEW KEYS
+
+// OVERRIDE OR CREATE A MAPPEDKEY under Keys struct in keys.h 
+// also define a keyCode for that perticular key.
+// in the setupDefaultKeys() add the key to the list using the setKey function
+// additionally you can enable loacking to only hit once per LOOP (as sdl runs on a seperate loop that can be inconsistent with the engines loop)
+
+// Now the key runs and processes hits.
+// To access the key use the GetInastance functio to access the singlton and traverse the mappedKey vertor using the key code created earlier.
+
 // Extensions are a way to get pollEvents to other classes. This featuer is mainly required for Imgui but can be used in many other libraries.
 // Extensions are executed first. Before any events and keys.
 class FeelPollEventExtension {

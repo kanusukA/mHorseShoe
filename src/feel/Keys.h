@@ -12,9 +12,9 @@ class FeelKey {
 private:
 
 	// Prevents the button from sustaining true state for more than a single loop
-	bool switchLock = false;
+	bool switchLock = false; // DON"T TOGGLE THIS
 
-	bool locking = false;
+	bool locking = false; // TOGGLE THIS
 
 	inline bool _checkHit(SDL_Event& event) {
 		if (!heldKeys.empty())
@@ -196,6 +196,8 @@ constexpr MKeyCode MKEY_LEFT = 5;
 constexpr MKeyCode MKEY_UP = 6;
 constexpr MKeyCode MKEY_DOWN = 7;
 constexpr MKeyCode MKEY_WINDOW_GRAB = 8;
+constexpr MKeyCode MKEY_SPEED_INC = 9;
+constexpr MKeyCode MKEY_SPEED_DEC = 10;
 
 struct Keys
 {
@@ -211,6 +213,9 @@ struct Keys
 	MappedKey downKey;
 
 	MappedKey windowGrab;
+
+	MappedKey speedInc;
+	MappedKey speedDec;
 
 };
 

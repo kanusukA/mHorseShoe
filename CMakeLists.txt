@@ -26,8 +26,11 @@ if(MSVC)
     add_compile_options(/Od )
 endif()
 
-set(slang_DIR "$ENV{SLANG_DIR}")
-set(freetype_DIR "$ENV{FREETYPE_DIR}")
+set(slang_DIR "$ENV{SLANG_DIR}") # create this environment
+set(freetype_DIR "$ENV{FREETYPE_DIR}") # this aswell
+
+message("SLANG DIR : ${slang_DIR}")
+message("FREETYPE DIR : ${freetype_DIR}")
 
 
 #set(CMAKE_CONFIGURATION_TYPES "Debug" CACHE STRING "" FORCE)
