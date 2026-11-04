@@ -652,7 +652,8 @@ void MonsterVulkan::createDescriptorSetLayout(const std::vector<vk::DescriptorSe
 {
 	vk::DescriptorSetLayoutCreateInfo layoutInfo{
 		.bindingCount = static_cast<uint32_t>(bindings.size()),
-		.pBindings = bindings.data()
+		.pBindings = bindings.data(),
+		
 	};
 	
 	*descriptorLayout = std::move(vk::raii::DescriptorSetLayout(vkMonsterStats.device, layoutInfo));

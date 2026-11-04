@@ -194,16 +194,23 @@ void MonsterBufferManager::createMonsterBuffer(const AllocatingBufferInfo& buffe
 
 }
 
-vk::BufferView MonsterBufferManager::createBufferView(const vk::Buffer& buffer, vk::Format format, vk::DeviceSize bufSize)
+vk::BufferView MonsterBufferManager::createBufferView(vk::Buffer buffer, vk::Format format, vk::DeviceSize bufSize)
 {
 	vk::BufferViewCreateInfo createInfo{
-			.buffer = buffer,
+			.buffer = std::move(buffer),
 			.format = format,
 			.offset = 0,
 			.range = bufSize
 	};
 
-	return vkMonsterStats->device.createBufferView(createInfo);
+	VkBufferView bufView;
+
+	auto result = vkCreateBufferView(*vkMonsterStats->device,createInfo, nullptr,&bufView);
+	if (result != VkResult::VK_SUCCESS)
+	{
+		throw std::runtime_error("Unbale to create Texel Buffer");
+	}
+	return bufView;
 }
 
 void MonsterBufferManager::copyBuffer(vk::Buffer srcBuffer, vk::Buffer dstBuffer, vk::DeviceSize bufferSize)

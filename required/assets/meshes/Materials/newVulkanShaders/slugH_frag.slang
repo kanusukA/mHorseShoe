@@ -82,13 +82,13 @@ float slug_CalcCoverage(float xcov, float ycov, float xwgt, float ywgt) {
 }
 
 int bufferload(int x, int y) {
-    return y * TEX_WIDTH + x;
+    return y * 512 + x;
 }
 
-[[vk::binding(2, 0)]]
+[[vk::binding(1, 0)]]
 Buffer<float4> curveTexture;
 
-[[vk::binding(3, 0)]]
+[[vk::binding(2, 0)]]
 Buffer<uint16_t2> bandTexture;
 
 float4 slug_Render(float2 renderCoord, float4 bandTransform, int2 glyphLoc, int2 bandMax) {
@@ -106,7 +106,7 @@ float4 slug_Render(float2 renderCoord, float4 bandTransform, int2 glyphLoc, int2
 
     uint2 hbandData = bandTexture.Load(bufferload(glyphLoc.x + 2 * SLUG_INDIRECTION_SIZE + bandY, glyphLoc.y)).xy;
 
-    // return float4(int(hbandData.x) / 20.0f, 0, 0, 1);
+    //return float4(int(hbandData.x) / 20.0f, 0, 0, 1);
 
     for (int ci = 0; ci < int(hbandData.x); ci++) {
 

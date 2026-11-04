@@ -144,13 +144,22 @@ public:
 	virtual void allocateBufferInfo(std::vector<std::vector<MonsterBuffer>>& buffers) {
 		RenderMesh::allocateBufferInfo(buffers);
 		// create BufferView
-		for (auto& frame : fragBuffers)
-		{
-			// TODO CREATE A AUTOMATED SYSTEM FOR BUFFER VIEW
-			frame.at(0).bufferView = std::move(builderCxt->monster->createBufferView(frame.at(0).buffer, vk::Format::eR32G32B32A32Sfloat, frame.at(0).bufferSize));
-			frame.at(1).bufferView = std::move(builderCxt->monster->createBufferView(frame.at(1).buffer, vk::Format::eR16G16Uint, frame.at(1).bufferSize));
+		for (size_t i = 0; i < fragBuffers.size(); i++) {
+			for (auto& frame : fragBuffers.at(i))
+			{
+				// TODO CREATE A AUTOMATED SYSTEM FOR BUFFER VIEW
+				if (i == 0)
+				{
+					frame.bufferView = std::move(builderCxt->monster->createBufferView(frame.buffer, vk::Format::eR32G32B32A32Sfloat, frame.bufferSize));
+				}
+				else {
+					frame.bufferView = std::move(builderCxt->monster->createBufferView(frame.buffer, vk::Format::eR16G16Uint, frame.bufferSize));
+				}
+				
 
+			}
 		}
+		
 		updateObj();
 		updateFrag();
 	}

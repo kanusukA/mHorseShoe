@@ -9,7 +9,7 @@ struct VSInput {
 struct SlugUniformBuffer {
     float4 viewport;
 };
-[[vk::binding(1, 0)]]
+[[vk::binding(3, 0)]]
 ConstantBuffer<SlugUniformBuffer> slugBuffer;
 
 struct UniformBuffer {
@@ -17,6 +17,7 @@ struct UniformBuffer {
     float4x4 view;
     float4x4 proj;
 };
+[[vk::binding(0, 0)]]
 ConstantBuffer<UniformBuffer> ubo;
 
 struct VertexOutput {

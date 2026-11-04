@@ -458,8 +458,6 @@ public:
 		ToastComponent::GetInstance()->addMessage("vertBuf : " + std::to_string(vertBuf.size()));
 		ToastComponent::GetInstance()->addMessage("fragBuf : " + std::to_string(fragBuf.size()));
 
-		
-
 		for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
 		{
 			uint32_t binding = 0;
@@ -864,7 +862,12 @@ public:
 	virtual void allocateBufferInfo(std::vector<std::vector<MonsterBuffer>>& buffers) {
 
 		int index = 0;
-		transformBuffers = buffers.at(index);
+		transformBuffers.clear();
+		for (size_t i = 0; i < buffers.at(0).size(); i++)
+		{
+			transformBuffers.push_back(buffers.at(0).at(i));
+		}
+		
 			
 		for (size_t i = 0; i < shaderResource->fragBuffersCount; i++)
 		{

@@ -25,7 +25,7 @@ void SlugMesh::initFontAtlas(const std::filesystem::path& fontPath)
 
 			vk::DeviceSize bandBytePerTexSize = size_t(bandTexData.width) * bandTexData.height * bandTexData.bytesPerTexel(bandTexData.format);
 			vk::DeviceSize curveBytePerTexSize = size_t(curveTexData.width) * curveTexData.height * curveTexData.bytesPerTexel(curveTexData.format);
-
+			allocatingBufferSizes = {};
 			allocatingBufferSizes.emplace_back(sizeof(UniformBufferObject));
 			AllocatingBufferInfo curveBufferInfo = AllocatingBufferInfo(curveBytePerTexSize);
 			curveBufferInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
@@ -35,6 +35,11 @@ void SlugMesh::initFontAtlas(const std::filesystem::path& fontPath)
 			allocatingBufferSizes.push_back(std::move(bandBufferInfo));
 
 			allocatingBufferSizes.emplace_back(sizeof(SlugVertexUBO));
+
+			fontData.bandTexData = bandTexData;
+			fontData.curveTexData = curveTexData;
+			fontData.curveTexSize = curveBytePerTexSize;
+			fontData.bandTexSize = bandBytePerTexSize;
 
 			fontsData.push_back(std::move(fontData));
 

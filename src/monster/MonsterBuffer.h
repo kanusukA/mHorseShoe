@@ -25,7 +25,7 @@ public:
 	void createMonsterBuffer(const AllocatingBufferInfo& bufferInfo, MonsterBuffer* buffer);
 
 
-	vk::BufferView createBufferView(const vk::Buffer& buffer, vk::Format format, vk::DeviceSize bufSize);
+	vk::BufferView createBufferView(vk::Buffer buffer, vk::Format format, vk::DeviceSize bufSize);
 
 	void copyBuffer(
 		vk::Buffer srcBuffer,

@@ -111,6 +111,8 @@ struct MonsterBuffer {
 	vk::BufferView bufferView = nullptr; // if using bufferView
 	vk::DeviceSize bufferSize;
 	vk::DescriptorType descriptorType;
+
+	//MonsterBuffer& operator =(const MonsterBuffer&) = delete;
 };
 
 struct MonsterTexture {
