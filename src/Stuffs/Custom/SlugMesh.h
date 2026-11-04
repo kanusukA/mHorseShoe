@@ -56,11 +56,22 @@ static vk::Format slugToVkFormat(const SlugFormat& format) {
 	}
 }
 
+struct FontData {
+
+	slughorn::Atlas fontAtlas;
+	SlugVertexUBO slugVertUbo = SlugVertexUBO();
+
+	slughorn::Atlas::TextureData curveTexData;
+	uint32_t curveTexSize = 0;
+	slughorn::Atlas::TextureData bandTexData;
+	uint32_t bandTexSize = 0;
+};
+
 class SlugMesh : public RenderMesh {
 public:
-	slughorn::Atlas fontAtlas;
+	std::vector<FontData> fontsData = {};
 
-	SlugVertexUBO slugVertUbo = SlugVertexUBO();
+	uint32_t currentFont = 0;
 
 	std::vector<std::pair<uint16_t, slughorn::Atlas::Shape>> shapes{};
 
@@ -72,7 +83,7 @@ public:
 		RenderMesh(builderCxt_p, name_p, "", slugShader_p) {
 		slugShader = slugShader_p;
 
-		allocatingBufferSizes = { sizeof(UniformBufferObject), sizeof(SlugVertexUBO) };
+		//allocatingBufferSizes = { sizeof(UniformBufferObject), sizeof(SlugVertexUBO) }; // check in initFontAtlas
 
 		rotation.x = 90.0f;
 		position.z = -15.0f;
@@ -84,17 +95,41 @@ public:
 	void loadRenderMesh() override {
 		if (isMeshLoaded) return;
 		// DOES NOT LOAD A NORMAL MESH
-		setString("KanusukA");
+		setString("KanusukA",&fontsData.at(currentFont));
 		updateSlugBuf();
 		isMeshLoaded = true;
 
 	}
 
 	void updateObj() override {
+		if (fontsData.empty() || (fontsData.size() - 1) > currentFont )
+		{
+			throw std::runtime_error("UNABLE TO UPDATE FONT DATA INCONSISTENT");
+		}
 		for (auto& buff : vertexUboBuffer)
 		{
-			memcpy(buff.allocInfo.pMappedData, &slugVertUbo,sizeof(slugVertUbo));
+			for (auto& vBuf : buff)
+			{
+				memcpy(vBuf.allocInfo.pMappedData, &fontsData.at(currentFont).slugVertUbo, sizeof(SlugVertexUBO));
+			}
 		}
+	}
+
+	void updateFrag() {
+		if (fontsData.empty() || (fontsData.size() - 1) > currentFont)
+		{
+			throw std::runtime_error("UNABLE TO UPDATE FONT DATA INCONSISTENT");
+		}
+
+		for (auto& fBuf : fragBuffers.at(0)) // curve
+		{
+			memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).curveTexData.bytes.data(), fontsData.at(currentFont).curveTexSize);
+		}
+		for (auto& fBuf : fragBuffers.at(1)) // band
+		{
+			memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).bandTexData.bytes.data(), fontsData.at(currentFont).bandTexSize);
+		}
+
 	}
 
 	void _loadVertexIndexBuffers() override {
@@ -103,24 +138,35 @@ public:
 	}
 
 	void updateDescriptorWrite(vk::raii::Device* device) override {
-		shader->_updateDescriptorWrites(device, &descritorSets, transformBuffers, vertexUboBuffer, fragBuffers); // vertex UBO is empty by default!
+		shader->_updateDescriptorWrites(device, &descritorSets, transformBuffers, vertexUboBuffer, fragBuffers, slugShader->getBindings()); // vertex UBO is empty by default!
 	}
 
 	virtual void allocateBufferInfo(std::vector<std::vector<MonsterBuffer>>& buffers) {
-		transformBuffers = buffers.at(0);
-		vertexUboBuffer = buffers.at(1);
+		RenderMesh::allocateBufferInfo(buffers);
+		// create BufferView
+		for (auto& frame : fragBuffers)
+		{
+			// TODO CREATE A AUTOMATED SYSTEM FOR BUFFER VIEW
+			frame.at(0).bufferView = std::move(builderCxt->monster->createBufferView(frame.at(0).buffer, vk::Format::eR32G32B32A32Sfloat, frame.at(0).bufferSize));
+			frame.at(1).bufferView = std::move(builderCxt->monster->createBufferView(frame.at(1).buffer, vk::Format::eR16G16Uint, frame.at(1).bufferSize));
+
+		}
 		updateObj();
+		updateFrag();
 	}
 
 	void updateSlugBuf() {
-
-		slugVertUbo.viewport.x = builderCxt->monster->vkMonsterStats.swapChainExtent.width;
-		slugVertUbo.viewport.y = builderCxt->monster->vkMonsterStats.swapChainExtent.height;
+		for (auto& font : fontsData)
+		{
+			font.slugVertUbo.viewport.x = builderCxt->monster->vkMonsterStats.swapChainExtent.width;
+			font.slugVertUbo.viewport.y = builderCxt->monster->vkMonsterStats.swapChainExtent.height;
+		}
+		
 
 	}
 
 	// runs and sets vertex buffer for this string
-	void setString(const std::string& str) {
+	void setString(const std::string& str, FontData* font) {
 
 		float m_advance = 0;
 
@@ -128,12 +174,11 @@ public:
 
 		mesh.push_back(MeshData());
 
-		auto bandTextureData = fontAtlas.getBandTextureData().bytes;
-		
+		auto bandTextureData = font->fontAtlas.getBandTextureData().bytes;
 		
 		for (size_t i = 0; i < str.size(); i++)
 		{
-			auto shape = fontAtlas.getShape(slughorn::Key(str[i]));
+			auto shape = font->fontAtlas.getShape(slughorn::Key(str[i]));
 
 			auto quad = shape->computeQuad(slughorn::Transform());
 
@@ -158,26 +203,24 @@ public:
 				{emX0, emY1 , 0 , 1}
 			};
 
-			std::cout << "POSITIONS : " << glm::to_string(positions) << std::endl;
-			std::cout << "EMCOORDS : " << glm::to_string(emCoords) << std::endl;
 
-			auto render =  slughorn::render::decode(fontAtlas, slughorn::Key(str[i]));
-			ResourceHandler::GetInstance()->openSaveFile("Curve Data" + std::to_string(i));
-			for (auto& curve : render.curves)
-			{
-				ResourceHandler::GetInstance()->writeToSaveFile("(");
-				ResourceHandler::GetInstance()->writeToSaveFile("(");
-				ResourceHandler::GetInstance()->writeToSaveFile((std::to_string(curve.x1) + "," + std::to_string(curve.y1)).c_str());
-				ResourceHandler::GetInstance()->writeToSaveFile("),");
-				ResourceHandler::GetInstance()->writeToSaveFile("(");
-				ResourceHandler::GetInstance()->writeToSaveFile(( std::to_string(curve.x2) + "," + std::to_string(curve.y2)).c_str());
-				ResourceHandler::GetInstance()->writeToSaveFile("),");
-				ResourceHandler::GetInstance()->writeToSaveFile("(");
-				ResourceHandler::GetInstance()->writeToSaveFile(( std::to_string(curve.x3) + "," + std::to_string(curve.y3)).c_str());
-				ResourceHandler::GetInstance()->writeToSaveFile(")");
-				ResourceHandler::GetInstance()->writeToSaveFile("),");
-			}
-			ResourceHandler::GetInstance()->closeSaveFile();
+			//auto render =  slughorn::render::decode(fontAtlas, slughorn::Key(str[i]));
+			//ResourceHandler::GetInstance()->openSaveFile("Curve Data" + std::to_string(i));
+			//for (auto& curve : render.curves)
+			//{
+			//	ResourceHandler::GetInstance()->writeToSaveFile("(");
+			//	ResourceHandler::GetInstance()->writeToSaveFile("(");
+			//	ResourceHandler::GetInstance()->writeToSaveFile((std::to_string(curve.x1) + "," + std::to_string(curve.y1)).c_str());
+			//	ResourceHandler::GetInstance()->writeToSaveFile("),");
+			//	ResourceHandler::GetInstance()->writeToSaveFile("(");
+			//	ResourceHandler::GetInstance()->writeToSaveFile(( std::to_string(curve.x2) + "," + std::to_string(curve.y2)).c_str());
+			//	ResourceHandler::GetInstance()->writeToSaveFile("),");
+			//	ResourceHandler::GetInstance()->writeToSaveFile("(");
+			//	ResourceHandler::GetInstance()->writeToSaveFile(( std::to_string(curve.x3) + "," + std::to_string(curve.y3)).c_str());
+			//	ResourceHandler::GetInstance()->writeToSaveFile(")");
+			//	ResourceHandler::GetInstance()->writeToSaveFile("),");
+			//}
+			//ResourceHandler::GetInstance()->closeSaveFile();
 			/*const float extX = float(shape->bandMaxX + 1) / shape->bandScaleX;
 			const float extY = float(shape->bandMaxY + 1) / shape->bandScaleY;
 

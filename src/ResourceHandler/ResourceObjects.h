@@ -448,9 +448,10 @@ public:
 	void _updateDescriptorWrites(
 		vk::raii::Device* device,
 		std::vector<vk::raii::DescriptorSets>* descriptorSets,
-		const std::vector<MonsterBuffer>& buffer,
-		const std::vector<MonsterBuffer>& vertBuf,
-		const std::vector<MonsterBuffer>& fragBuf
+		const std::vector<MonsterBuffer>& tBuffer, // transform buffer only has one buffer per shader as such only frames-per-flight vector is used
+		const std::vector<std::vector<MonsterBuffer>>& vertBuf,
+		const std::vector<std::vector<MonsterBuffer>>& fragBuf,
+		const std::vector<vk::DescriptorSetLayoutBinding>& bindings // pipe the bindings function here, for use with virtual function. Mainly to set different discriptorTypes.
 	) {
 
 		ToastComponent::GetInstance()->addMessage("UPDATING DESCRIPTOR WRITES : " + getName());
@@ -466,7 +467,7 @@ public:
 			std::vector<vk::WriteDescriptorSet> descriptorWrites{};
 
 			vk::DescriptorBufferInfo bufferInfo{
-				.buffer = buffer.at(i).buffer,
+				.buffer = tBuffer.at(i).buffer,
 				.offset = vk::DeviceSize(0),
 				.range = sizeof(UniformBufferObject)
 			};
@@ -485,50 +486,97 @@ public:
 
 			if (!fragBuf.empty())
 			{
-
-				vk::DescriptorBufferInfo buffer2Info{
-				.buffer = fragBuf.at(i).buffer,
-				.offset = vk::DeviceSize(0),
-				.range = fragBuf.at(i).bufferSize
-				};
-
-				descriptorWrites.push_back(
+				for(auto& buffer : fragBuf){
+					if (buffer.at(i).bufferView != nullptr)
 					{
-					.dstSet = descriptorSets->front()[i],
-					.dstBinding = binding,
-					.dstArrayElement = 0,
-					.descriptorCount = 1,
-					.descriptorType = vk::DescriptorType::eUniformBuffer,
-					.pBufferInfo = &buffer2Info
+						
+						descriptorWrites.push_back(
+							{
+							.dstSet = descriptorSets->front()[i],
+							.dstBinding = binding,
+							.dstArrayElement = 0,
+							.descriptorCount = 1,
+							.descriptorType = bindings.at(binding).descriptorType,
+							.pTexelBufferView = &buffer.at(i).bufferView
+							}
+						);
+
+						binding += 1;
+
+						ToastComponent::GetInstance()->addMessage("SET FRAG : BUFFER VIEW " + getName());
 					}
-				);
+					else {
+						vk::DescriptorBufferInfo buffer2Info{
+					.buffer = buffer.at(i).buffer,
+					.offset = vk::DeviceSize(0),
+					.range = buffer.at(i).bufferSize
+						};
+						descriptorWrites.push_back(
+							{
+							.dstSet = descriptorSets->front()[i],
+							.dstBinding = binding,
+							.dstArrayElement = 0,
+							.descriptorCount = 1,
+							.descriptorType = bindings.at(binding).descriptorType,
+							.pBufferInfo = &buffer2Info,
+							}
+							);
 
-				binding += 1;
+						binding += 1;
 
-				ToastComponent::GetInstance()->addMessage("SET FRAG : " + getName());
-
+						ToastComponent::GetInstance()->addMessage("SET FRAG : BUFFER " + getName());
+					}
+					
+					
+				}
+				
 			}
 
 			if (!vertBuf.empty())
 			{
-				vk::DescriptorBufferInfo buffer2Info{
-				.buffer = vertBuf.at(i).buffer,
-				.offset = vk::DeviceSize(0),
-				.range = vertBuf.at(i).bufferSize
-				};
-				descriptorWrites.push_back(
-					{
-					.dstSet = descriptorSets->front()[i],
-					.dstBinding = binding,
-					.dstArrayElement = 0,
-					.descriptorCount = 1,
-					.descriptorType = vk::DescriptorType::eUniformBuffer,
-					.pBufferInfo = &buffer2Info
-					}
-				);
-				binding += 1;
 
-				ToastComponent::GetInstance()->addMessage("SET VERT : " + getName());
+				for (auto& buffer: vertBuf)
+				{
+					if (buffer.at(i).bufferView != nullptr)
+					{
+						descriptorWrites.push_back(
+							{
+							.dstSet = descriptorSets->front()[i],
+							.dstBinding = binding,
+							.dstArrayElement = 0,
+							.descriptorCount = 1,
+							.descriptorType = bindings.at(binding).descriptorType,
+							.pTexelBufferView = &buffer.at(i).bufferView
+							}
+						);
+						binding += 1;
+
+						ToastComponent::GetInstance()->addMessage("SET VERT : " + getName());
+					}
+					else {
+						vk::DescriptorBufferInfo buffer2Info{
+						.buffer = buffer.at(i).buffer,
+						.offset = vk::DeviceSize(0),
+						.range = buffer.at(i).bufferSize
+						};
+						descriptorWrites.push_back(
+							{
+							.dstSet = descriptorSets->front()[i],
+							.dstBinding = binding,
+							.dstArrayElement = 0,
+							.descriptorCount = 1,
+							.descriptorType = bindings.at(binding).descriptorType,
+							.pBufferInfo = &buffer2Info
+							}
+						);
+						binding += 1;
+
+						ToastComponent::GetInstance()->addMessage("SET VERT : " + getName());
+					}
+
+					
+				}
+				
 			}
 
 
@@ -579,8 +627,11 @@ public:
 	bool enableFrag = true;
 	bool enableVert = true;
 
+	uint32_t fragBuffersCount = 1;
+	uint32_t vertBuffersCount = 1;
 
-	std::vector<vk::DescriptorSetLayoutBinding> getBindings() {
+
+	virtual std::vector<vk::DescriptorSetLayoutBinding> getBindings() {
 		std::vector<vk::DescriptorSetLayoutBinding> binds{};
 
 		uint32_t binding = 0;
@@ -595,28 +646,34 @@ public:
 		// fragment shader binding
 		if (enableFrag)
 		{
-			binds.push_back(
-				vk::DescriptorSetLayoutBinding{
-					.binding = binding,
-					.descriptorType = vk::DescriptorType::eUniformBuffer,
-					.descriptorCount = 1,
-					.stageFlags = vk::ShaderStageFlagBits::eFragment
-				}
-			);
-			binding += 1;
+			for (size_t i = 0; i < fragBuffersCount; i++)
+			{
+				binds.push_back(
+					vk::DescriptorSetLayoutBinding{
+						.binding = binding,
+						.descriptorType = vk::DescriptorType::eUniformBuffer,
+						.descriptorCount = 1,
+						.stageFlags = vk::ShaderStageFlagBits::eFragment
+					}
+				);
+				binding += 1;
+			}
 		}
 		// Uniform Buffer - vertex
 		if (enableVert)
 		{
-			binds.push_back(
-				vk::DescriptorSetLayoutBinding{
-					.binding = binding,
-					.descriptorType = vk::DescriptorType::eUniformBuffer,
-					.descriptorCount = 1,
-					.stageFlags = vk::ShaderStageFlagBits::eVertex
-				}
-			);
-			binding += 1;
+			for (size_t i = 0; i < vertBuffersCount; i++)
+			{
+				binds.push_back(
+					vk::DescriptorSetLayoutBinding{
+						.binding = binding,
+						.descriptorType = vk::DescriptorType::eUniformBuffer,
+						.descriptorCount = 1,
+						.stageFlags = vk::ShaderStageFlagBits::eVertex
+					}
+				);
+				binding += 1;
+			}
 		}
 
 		for (uint32_t i = 0; i < textures.size(); i++)
@@ -756,8 +813,8 @@ public:
 	std::vector<ShaderVar> fragParameters{};
 
 	std::vector<MonsterBuffer> transformBuffers{};
-	std::vector<MonsterBuffer> fragBuffers{};
-	std::vector<MonsterBuffer> vertexUboBuffer{};
+	std::vector<std::vector<MonsterBuffer>> fragBuffers{};
+	std::vector<std::vector<MonsterBuffer>> vertexUboBuffer{};
 
 	glm::vec3 position = glm::vec3(0.0f);
 	glm::vec3 rotation = glm::vec3(0.0f);
@@ -778,9 +835,9 @@ public:
 	uint32_t pushConstSize = uint32_t(0);
 
 	virtual const void* getPushConst() { return nullptr; }
-
-
-	std::vector<vk::DeviceSize> allocatingBufferSizes{sizeof(UniformBufferObject)}; // A default of UniformBuffer is recommanded for adding proper projection and transformation control
+	// TODO _ VERY BAD DESIGN
+	// THE ORDER OF ALLOCATING BUFFER MUST MATCH!! - TRANSFORM, FRAGMENT, VERTEX | failing to assign in order can result in unexpected results
+	std::vector<AllocatingBufferInfo> allocatingBufferSizes{AllocatingBufferInfo(sizeof(UniformBufferObject))}; // A default of UniformBuffer is recommanded for adding proper projection and transformation control
 
 	void setId(int index) override {
 
@@ -802,18 +859,26 @@ public:
 		setId(context->generateMeshID());
 	}
 
-	void setAllocatingBufferInfo(std::vector<vk::DeviceSize> buffers) { allocatingBufferSizes = buffers; }
+	void setAllocatingBufferInfo(std::vector<AllocatingBufferInfo> buffers) { allocatingBufferSizes = buffers; }
 
 	virtual void allocateBufferInfo(std::vector<std::vector<MonsterBuffer>>& buffers) {
-		transformBuffers = buffers.at(0);
-		if (buffers.size() > 1)
+
+		int index = 0;
+		transformBuffers = buffers.at(index);
+			
+		for (size_t i = 0; i < shaderResource->fragBuffersCount; i++)
 		{
-			fragBuffers = buffers.at(1);
+			fragBuffers.push_back(buffers.at(1 + index));
+			index += 1;
 		}
-		if (buffers.size() > 2)
+			
+		for (size_t i = 0; i < shaderResource->vertBuffersCount; i++)
 		{
-			vertexUboBuffer = buffers.at(2);
+			vertexUboBuffer.push_back(buffers.at(1 + index));
+			index += 1;
 		}
+			
+		
 	}
 
 	virtual void updateDescriptorWrite(vk::raii::Device* device) {
@@ -843,35 +908,41 @@ public:
 	}
 
 	void updateBuffer(const std::vector<ShaderVar>& fragVars) {
-		for (auto& fragBuf : fragBuffers)
+		for (auto& frameBuf : fragBuffers)
 		{
-			int64_t align = 0;
-
-			for (auto& var : fragVars)
+			for (auto& fragBuf : frameBuf) 
 			{
-				switch (var.varType) {
-				case ShaderVarType::FLOAT0:
-					memcpy((char*)fragBuf.allocInfo.pMappedData + align, var.varFloat, 4);
-					align += 4;
-					break;
-				case ShaderVarType::FLOAT2:
-					memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat2), 8);
-					align += 8;
-					break;
-				case ShaderVarType::FLOAT3:
-					memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat3), 16);
-					align += 16; // NO 12 Byte Offset!
-					break;
-				case ShaderVarType::FLOAT4:
-					memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat4), 16);
-					align += 16;
-					break;
-				default:
-					throw std::runtime_error("Invalid type!");
-				}
-				align += var.padding;
+				int64_t align = 0;
 
+				for (auto& var : fragVars)
+				{
+					switch (var.varType) {
+					case ShaderVarType::FLOAT0:
+						memcpy((char*)fragBuf.allocInfo.pMappedData + align, var.varFloat, 4);
+						align += 4;
+						break;
+					case ShaderVarType::FLOAT2:
+						memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat2), 8);
+						align += 8;
+						break;
+					case ShaderVarType::FLOAT3:
+						memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat3), 16);
+						align += 16; // NO 12 Byte Offset!
+						break;
+					case ShaderVarType::FLOAT4:
+						memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat4), 16);
+						align += 16;
+						break;
+					default:
+						throw std::runtime_error("Invalid type!");
+					}
+					align += var.padding;
+
+
+
+				}
 			}
+			
 
 		}
 	}

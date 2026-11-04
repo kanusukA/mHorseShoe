@@ -92,12 +92,25 @@ struct SkyBufferObject {
 
 };
 
+struct AllocatingBufferInfo {
+	vk::DeviceSize bufferSize;
+	vk::BufferUsageFlagBits bufferUsage = vk::BufferUsageFlagBits::eUniformBuffer;
+	VmaAllocationCreateFlags memCreateFlags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT;
+	VmaMemoryUsage memUsage = VMA_MEMORY_USAGE_AUTO;
+
+	AllocatingBufferInfo(vk::DeviceSize size) {
+		bufferSize = size;
+	}
+};
+
 struct MonsterBuffer {
 	vk::Buffer buffer;
 	VmaAllocation alloc;
 	VmaAllocationInfo allocInfo;
 	void* bufferMapped;
+	vk::BufferView bufferView = nullptr; // if using bufferView
 	vk::DeviceSize bufferSize;
+	vk::DescriptorType descriptorType;
 };
 
 struct MonsterTexture {

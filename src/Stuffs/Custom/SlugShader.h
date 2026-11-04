@@ -10,6 +10,69 @@ public:
 		Shader(GDBuilderCxt_p, name_p, shaderType, vertPath, fragPath) 
 	{
 		vertex = new vulkanUtils::SlugVertex();
+		fragBuffersCount = 2; // band and shape buffers
+		enableFrag = true;
+	}
+
+	std::vector<vk::DescriptorSetLayoutBinding> getBindings() override {
+		std::vector<vk::DescriptorSetLayoutBinding> binds{};
+
+		uint32_t binding = 0;
+		// transform bindings - Vertex
+		binds.push_back(vk::DescriptorSetLayoutBinding{
+				.binding = binding,
+				.descriptorType = vk::DescriptorType::eUniformBuffer,
+				.descriptorCount = 1,
+				.stageFlags = vk::ShaderStageFlagBits::eVertex
+			});
+		binding += 1;
+		// fragment shader binding
+		if (enableFrag)
+		{
+			for (size_t i = 0; i < fragBuffersCount; i++)
+			{
+				binds.push_back(
+					vk::DescriptorSetLayoutBinding{
+						.binding = binding,
+						.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
+						.descriptorCount = 1,
+						.stageFlags = vk::ShaderStageFlagBits::eFragment
+					}
+				);
+				binding += 1;
+			}
+		}
+		// Uniform Buffer - vertex
+		if (enableVert)
+		{
+			for (size_t i = 0; i < vertBuffersCount; i++)
+			{
+				binds.push_back(
+					vk::DescriptorSetLayoutBinding{
+						.binding = binding,
+						.descriptorType = vk::DescriptorType::eUniformBuffer,
+						.descriptorCount = 1,
+						.stageFlags = vk::ShaderStageFlagBits::eVertex
+					}
+				);
+				binding += 1;
+			}
+		}
+
+		for (uint32_t i = 0; i < textures.size(); i++)
+		{
+			binds.push_back(
+				vk::DescriptorSetLayoutBinding{
+				.binding = binding,
+				.descriptorType = textures[i].descriptorType,
+				.descriptorCount = 1,
+				.stageFlags = vk::ShaderStageFlagBits::eFragment
+				}
+			);
+			binding += 1;
+		}
+
+		return binds;
 	}
 
 	void initSlugShader(
@@ -25,7 +88,7 @@ public:
 		vk::Format formatCurve
 	) {
 		// TEXTURE DATA COMPLETE
-		MonsterTexture bandTexture = MonsterTexture();
+		/*MonsterTexture bandTexture = MonsterTexture();
 		MonsterTexture curveTexture = MonsterTexture();
 		GDBuilderCxt->monster->_createTextureImage(
 			bandDataW,
@@ -46,16 +109,18 @@ public:
 			curveSize,
 			curveData,
 			&curveTexture.textureImage
-		);
-		bandTexture.textureImageView = GDBuilderCxt->monster->createImageView(*bandTexture.textureImage, formatTex, vk::ImageAspectFlagBits::eColor);
+		);*/
+		/*bandTexture.textureImageView = GDBuilderCxt->monster->createImageView(*bandTexture.textureImage, formatTex, vk::ImageAspectFlagBits::eColor);
 		curveTexture.textureImageView = GDBuilderCxt->monster->createImageView(*curveTexture.textureImage, formatCurve, vk::ImageAspectFlagBits::eColor);
 
 		bandTexture.descriptorType = vk::DescriptorType::eSampledImage;
 		curveTexture.descriptorType = vk::DescriptorType::eSampledImage;
 		bandTexture.imgLayout = vk::ImageLayout::eShaderReadOnlyOptimal;
-		curveTexture.imgLayout = vk::ImageLayout::eShaderReadOnlyOptimal;
-		textures.push_back(std::move(curveTexture));
-		textures.push_back(std::move(bandTexture));
+		curveTexture.imgLayout = vk::ImageLayout::eShaderReadOnlyOptimal;*/
+		/*textures.push_back(std::move(curveTexture));
+		textures.push_back(std::move(bandTexture));*/
+
+		
 	}
 
 

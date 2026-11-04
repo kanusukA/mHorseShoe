@@ -1498,8 +1498,12 @@ void MonsterVulkan::recreateSwapChain() {
 void MonsterVulkan::createDescriptorPool()
 {
 
-	std::array<vk::DescriptorPoolSize, 3>poolSize{ {
+	std::array<vk::DescriptorPoolSize, 4>poolSize{ {
+
 		{.type = vk::DescriptorType::eUniformBuffer,
+		.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20,
+		},
+		{.type = vk::DescriptorType::eUniformTexelBuffer,
 		.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20,
 		},
 		/*{
@@ -1514,10 +1518,12 @@ void MonsterVulkan::createDescriptorPool()
 		.type = vk::DescriptorType::eCombinedImageSampler,
 		.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20
 		},
+
 		{
 			.type = vk::DescriptorType::eSampledImage,
 			.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20
 		}
+
 	} };
 
 	vk::DescriptorPoolCreateInfo poolInfo{
@@ -2043,12 +2049,12 @@ void MonsterVulkan::addLoadMesh(RenderMeshResource* meshResource)
 
 	ToastComponent::GetInstance()->addMessage("LOADED MESH VERT INDEX BUFFER : " + meshResource->getName());
 
-	std::vector<std::vector<MonsterBuffer>> allocatedBuffers{};
+	std::vector<std::vector<MonsterBuffer>> allocatedBuffers{}; // MUST MATCH THE BINDINGS AS PER THE SHADER
 	auto allocatedBufInfo = meshResource->allocatingBufferSizes;
 
 	for (const auto& bufferInfo : allocatedBufInfo)
 	{
-		ToastComponent::GetInstance()->addMessage("ALLOCATING BUFFER : " + std::to_string(bufferInfo));
+		ToastComponent::GetInstance()->addMessage("ALLOCATING BUFFER : " + std::to_string(bufferInfo.bufferSize));
 		std::vector<MonsterBuffer> bufferVec{};
 		for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
 		{
