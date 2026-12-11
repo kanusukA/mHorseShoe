@@ -7,37 +7,54 @@
 
 void SlugMesh::initFontAtlas(const std::filesystem::path& fontPath)
 {
+	FontData fontData = FontData();
 	if (!std::filesystem::exists(fontPath))
 	{
 		throw std::runtime_error("INVALID FONTPATH");
 	}
-	bool result = slughorn::freetype::loadAsciiFont(fontPath, fontAtlas);
+	bool result = slughorn::freetype::loadAsciiFont(fontPath, fontData.fontAtlas);
 	if (result)
 	{
-		fontAtlas.build();
-		if (fontAtlas.isBuilt())
+		fontData.fontAtlas.build();
+		if (fontData.fontAtlas.isBuilt())
 		{
-			slughorn::Atlas::TextureData bandTexData = fontAtlas.getBandTextureData();
-			slughorn::Atlas::TextureData curveTexData = fontAtlas.getCurveTextureData();
-			vk::DeviceSize bandSize = bandTexData.bytes.size() * sizeof(uint8_t);
-			vk::DeviceSize curveSize = curveTexData.bytes.size() * sizeof(uint8_t);
+			slughorn::Atlas::TextureData bandTexData = fontData.fontAtlas.getBandTextureData();
+			slughorn::Atlas::TextureData curveTexData = fontData.fontAtlas.getCurveTextureData();
+		/*	vk::DeviceSize bandSize = bandTexData.bytes.size() * sizeof(uint8_t);
+			vk::DeviceSize curveSize = curveTexData.bytes.size() * sizeof(uint8_t);*/
 
 			vk::DeviceSize bandBytePerTexSize = size_t(bandTexData.width) * bandTexData.height * bandTexData.bytesPerTexel(bandTexData.format);
 			vk::DeviceSize curveBytePerTexSize = size_t(curveTexData.width) * curveTexData.height * curveTexData.bytesPerTexel(curveTexData.format);
-			
+			allocatingBufferSizes = {};
+			allocatingBufferSizes.emplace_back(sizeof(UniformBufferObject));
+			AllocatingBufferInfo curveBufferInfo = AllocatingBufferInfo(curveBytePerTexSize);
+			curveBufferInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
+			AllocatingBufferInfo bandBufferInfo = AllocatingBufferInfo(bandBytePerTexSize);
+			bandBufferInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
+			allocatingBufferSizes.push_back(std::move(curveBufferInfo));
+			allocatingBufferSizes.push_back(std::move(bandBufferInfo));
 
-			slugShader->initSlugShader(
-				bandTexData.width,
-				bandTexData.height,
-				bandBytePerTexSize,
-				bandTexData.bytes.data(),
-				curveTexData.width,
-				curveTexData.height,
-				curveBytePerTexSize,
-				curveTexData.bytes.data(),
-				slugToVkFormat(bandTexData.format), //convert 
-				slugToVkFormat(curveTexData.format)
-			);
+			allocatingBufferSizes.emplace_back(sizeof(SlugVertexUBO));
+
+			fontData.bandTexData = bandTexData;
+			fontData.curveTexData = curveTexData;
+			fontData.curveTexSize = curveBytePerTexSize;
+			fontData.bandTexSize = bandBytePerTexSize;
+
+			fontsData.push_back(std::move(fontData));
+
+			//slugShader->initSlugShader(
+			//	bandTexData.width,
+			//	bandTexData.height,
+			//	bandBytePerTexSize,
+			//	bandTexData.bytes.data(),
+			//	curveTexData.width,
+			//	curveTexData.height,
+			//	curveBytePerTexSize,
+			//	curveTexData.bytes.data(),
+			//	slugToVkFormat(bandTexData.format), //convert 
+			//	slugToVkFormat(curveTexData.format)
+			//);
 
 			return;
 		}

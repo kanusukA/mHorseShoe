@@ -30,7 +30,6 @@ public:
 
 	// Expose functions to the underlying variables
 	virtual void loadRenderMesh() {
-
 		builderCxt->loadRenderMesh(this);
 		checkPushConsts();
 		isMeshLoaded = true;
@@ -58,7 +57,7 @@ public:
 	}
 
 	void updateDescriptorWrite(vk::raii::Device* device) override {
-		shader->_updateDescriptorWrites(device, &descritorSets, transformBuffers, {}, fragBuffers); // vertex UBO is empty by default!
+		shader->_updateDescriptorWrites(device, &descritorSets, transformBuffers, vertexUboBuffer, fragBuffers, shader->getBindings()); // vertex UBO is empty by default!
 	}
 
 	ShaderResource* getShader() override { return shader.get(); }

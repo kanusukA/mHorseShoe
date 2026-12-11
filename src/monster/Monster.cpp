@@ -64,11 +64,11 @@ void Monster::updateMonster(glm::vec3 cameraPosition, glm::vec2 cameraRotation, 
 	}
 
 	if (Feel::GetInstance()->mappedKeys.speedInc->pressed) {
-		camera->movSpeed += 0.005f;
+		camera->movSpeed += 0.001f;
 	}
 	if (Feel::GetInstance()->mappedKeys.speedDec->pressed)
 	{
-		camera->movSpeed -= 0.005f;
+		camera->movSpeed -= 0.001f;
 	}
 
 	// rendering

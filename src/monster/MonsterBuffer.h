@@ -21,8 +21,11 @@ public:
 	uint32_t createIndexBuffer(std::vector<uint16_t> indices);
 	std::pair<vk::raii::Buffer, VmaAllocation> createGetIndexBuffer(std::vector<uint16_t> indices);
 	void createUniformBuffers();
-	uint32_t createUniformBuffers(vk::DeviceSize bufferSize);
-	void createMonsterBuffer(vk::DeviceSize bufferSize, MonsterBuffer* buffer);
+	uint32_t createUniformBuffers(const AllocatingBufferInfo& bufferInfo);
+	void createMonsterBuffer(const AllocatingBufferInfo& bufferInfo, MonsterBuffer* buffer);
+
+
+	vk::BufferView createBufferView(vk::Buffer buffer, vk::Format format, vk::DeviceSize bufSize);
 
 	void copyBuffer(
 		vk::Buffer srcBuffer,

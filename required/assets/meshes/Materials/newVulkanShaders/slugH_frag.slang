@@ -81,11 +81,15 @@ float slug_CalcCoverage(float xcov, float ycov, float xwgt, float ywgt) {
     return clamp(coverage, 0.0, 1.0);
 }
 
-[[vk::binding(2, 0)]]
-Texture2D curveTexture;
+int bufferload(int x, int y) {
+    return y * 512 + x;
+}
 
-[[vk::binding(3, 0)]]
-Texture2D<uint16_t2> bandTexture;
+[[vk::binding(1, 0)]]
+Buffer<float4> curveTexture;
+
+[[vk::binding(2, 0)]]
+Buffer<uint16_t2> bandTexture;
 
 float4 slug_Render(float2 renderCoord, float4 bandTransform, int2 glyphLoc, int2 bandMax) {
 
@@ -94,23 +98,23 @@ float4 slug_Render(float2 renderCoord, float4 bandTransform, int2 glyphLoc, int2
 
     int qY = clamp(int(renderCoord.y * bandTransform.y + bandTransform.w), 0, SLUG_INDIRECTION_SIZE - 1);
     int qX = clamp(int(renderCoord.x * bandTransform.x + bandTransform.z), 0, SLUG_INDIRECTION_SIZE - 1);
-    int bandY = int(bandTexture.Load(int3(glyphLoc.x + qY, glyphLoc.y, 0)).x);
-    int bandX = int(bandTexture.Load(int3(glyphLoc.x + SLUG_INDIRECTION_SIZE + qX, glyphLoc.y, 0)).x);
+    int bandY = int(bandTexture.Load(bufferload(glyphLoc.x + qY, glyphLoc.y)).x);
+    int bandX = int(bandTexture.Load(bufferload(glyphLoc.x + SLUG_INDIRECTION_SIZE + qX, glyphLoc.y)).x);
 
     float xcov = 0.0;
     float xwgt = 0.0;
 
-    uint2 hbandData = bandTexture.Load(int3(glyphLoc.x + 2 * SLUG_INDIRECTION_SIZE + bandY, glyphLoc.y, 0)).xy;
+    uint2 hbandData = bandTexture.Load(bufferload(glyphLoc.x + 2 * SLUG_INDIRECTION_SIZE + bandY, glyphLoc.y)).xy;
 
-    // return float4(int(hbandData.x) / 20.0f, 0, 0, 1);
+    //return float4(int(hbandData.x) / 20.0f, 0, 0, 1);
 
     for (int ci = 0; ci < int(hbandData.x); ci++) {
 
         int2 hbandLoc = slug_CalcBandLoc(glyphLoc, hbandData.y + uint(ci));
-        int2 curveLoc = int2(bandTexture.Load(int3(hbandLoc, 0)).xy);
-        float4 p12 = curveTexture.Load(int3(curveLoc, 0)) - float4(renderCoord, renderCoord);
-
-        float2 p3 = curveTexture.Load(int3(slug_CalcCurveLoc(curveLoc, 1), 0)).xy - renderCoord;
+        int2 curveLoc = int2(bandTexture.Load(bufferload(hbandLoc.x, hbandData.y)).xy);
+        float4 p12 = curveTexture.Load(bufferload(curveLoc.x, curveLoc.y)) - float4(renderCoord, renderCoord);
+        int2 curveCalLoc = slug_CalcCurveLoc(curveLoc, 1);
+        float2 p3 = curveTexture.Load(bufferload(curveCalLoc.x, curveCalLoc.y)).xy - renderCoord;
 
         if (max(max(p12.x, p12.z), p3.x) * pixelsPerEm.x < -0.5) break;
 
@@ -129,18 +133,19 @@ float4 slug_Render(float2 renderCoord, float4 bandTransform, int2 glyphLoc, int2
 
     }
 
+
     float ycov = 0.0;
     float ywgt = 0.0;
 
-    uint2 vbandData = bandTexture.Load(int3(glyphLoc.x + 2 * SLUG_INDIRECTION_SIZE + bandMax.y + 1 + bandX, glyphLoc.y, 0)).xy;
+    uint2 vbandData = bandTexture.Load(bufferload(glyphLoc.x + 2 * SLUG_INDIRECTION_SIZE + bandMax.y + 1 + bandX, glyphLoc.y)).xy;
 
     for (int ci = 0; ci < int(vbandData.x); ci++) {
 
         int2 vbandLoc = slug_CalcBandLoc(glyphLoc, vbandData.y + uint(ci));
-        int2 curveLoc = int2(bandTexture.Load(int3(vbandLoc, 0)).xy);
-        float4 p12 = curveTexture.Load(int3(curveLoc, 0)) - float4(renderCoord, renderCoord);
-
-        float2 p3 = curveTexture.Load(int3(slug_CalcCurveLoc(curveLoc, 1), 0)).xy - renderCoord;
+        int2 curveLoc = int2(bandTexture.Load(bufferload(vbandLoc.x, vbandLoc.y)).xy);
+        float4 p12 = curveTexture.Load(bufferload(curveLoc.x, curveLoc.y)) - float4(renderCoord, renderCoord);
+        int2 curveCalLoc = slug_CalcCurveLoc(curveLoc, 1);
+        float2 p3 = curveTexture.Load(bufferload(curveCalLoc.x,curveCalLoc.y)).xy - renderCoord;
 
         if (max(max(p12.y, p12.w), p3.y) * pixelsPerEm.y < -0.5) break;
 

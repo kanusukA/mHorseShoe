@@ -127,6 +127,7 @@ public:
 		
 	}
 
+	bool getLocking() { return locking; }
 
 };
 

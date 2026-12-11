@@ -160,16 +160,16 @@ void MonsterBufferManager::createUniformBuffers()
 	}
 }
 
-uint32_t MonsterBufferManager::createUniformBuffers(vk::DeviceSize bufferSize)
+uint32_t MonsterBufferManager::createUniformBuffers(const AllocatingBufferInfo& bufferInfo)
 {
 	for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
 	{
 		VmaAllocationInfo info;
 
-		auto [buffer, alloc] = createBuffer(bufferSize,
-			vk::BufferUsageFlagBits::eUniformBuffer,
-			VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
-			VMA_MEMORY_USAGE_AUTO,
+		auto [buffer, alloc] = createBuffer(bufferInfo.bufferSize,
+			bufferInfo.bufferUsage,
+			bufferInfo.memCreateFlags,
+			bufferInfo.memUsage,
 			&info);
 		vkMemAlloc.uniformBuffers.emplace_back(std::move(vk::raii::Buffer(vkMonsterStats->device, buffer)));
 		vkMemAlloc.uniformBufferAlloc.emplace_back(std::move(alloc));
@@ -180,17 +180,37 @@ uint32_t MonsterBufferManager::createUniformBuffers(vk::DeviceSize bufferSize)
 	return vkMemAlloc.uniformBuffers.size() - MAX_FRAMES_IN_FLIGHT;
 }
 
-void MonsterBufferManager::createMonsterBuffer(vk::DeviceSize bufferSize, MonsterBuffer* buffer)
+void MonsterBufferManager::createMonsterBuffer(const AllocatingBufferInfo& bufferInfo, MonsterBuffer* buffer)
 {
-	
-	std::tie(buffer->buffer, buffer->alloc) = createBuffer(bufferSize,
-		vk::BufferUsageFlagBits::eUniformBuffer,
-		VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
-		VMA_MEMORY_USAGE_AUTO,
-		&buffer->allocInfo);
-	buffer->bufferSize = bufferSize;
+	VmaAllocationInfo info;
+	std::tie(buffer->buffer, buffer->alloc) = createBuffer(bufferInfo.bufferSize,
+		bufferInfo.bufferUsage,
+		bufferInfo.memCreateFlags,
+		bufferInfo.memUsage,
+		&info);
+	buffer->allocInfo = info;
+	buffer->bufferSize = bufferInfo.bufferSize;
 	
 
+}
+
+vk::BufferView MonsterBufferManager::createBufferView(vk::Buffer buffer, vk::Format format, vk::DeviceSize bufSize)
+{
+	vk::BufferViewCreateInfo createInfo{
+			.buffer = std::move(buffer),
+			.format = format,
+			.offset = 0,
+			.range = bufSize
+	};
+
+	VkBufferView bufView;
+
+	auto result = vkCreateBufferView(*vkMonsterStats->device,createInfo, nullptr,&bufView);
+	if (result != VkResult::VK_SUCCESS)
+	{
+		throw std::runtime_error("Unbale to create Texel Buffer");
+	}
+	return bufView;
 }
 
 void MonsterBufferManager::copyBuffer(vk::Buffer srcBuffer, vk::Buffer dstBuffer, vk::DeviceSize bufferSize)
