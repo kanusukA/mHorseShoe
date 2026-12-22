@@ -52,8 +52,8 @@ public:
 	}
 
 	void _loadVertexIndexBuffers() override {
-		vertexBuffer = builderCxt->monster->createGetVertexBuffer(mesh.front().vertices).first;
-		indexBuffer = builderCxt->monster->createGetIndexBuffer(mesh.front().indices).first;
+		std::tie(vertexBuffer,vertexAllocation) = builderCxt->monster->createGetVertexBuffer(mesh.front().vertices);
+		std::tie(indexBuffer, indexAllocation) = builderCxt->monster->createGetIndexBuffer(mesh.front().indices);
 	}
 
 	void updateDescriptorWrite(vk::raii::Device* device) override {

@@ -18,12 +18,20 @@ public:
 	void loadSlugMesh() {
 		this->gdSource->getCaseHandler()->loadSlugObject("C:/Users/lenovo/source/repos/mHorseShoeeVCmake/mHorseShoe/required/assets/fonts/Dosis-VariableFont_wght.ttf");
 	}
+
+	void addSlugFont(const std::filesystem::path& path) {
+		this->gdSource->getCaseHandler()->addSlugFont(path);
+	}
 	
 };
 
 class GuiSlugViewerView : public ViewComponent {
 public:
+	
 	GuiSlugViewerModel* model;
+
+	int selectedFontFile = 0;
+
 	GuiSlugViewerView(GuiSlugViewerModel* model_p,const char* name_p): ViewComponent(name_p)
 	{
 		model = model_p;

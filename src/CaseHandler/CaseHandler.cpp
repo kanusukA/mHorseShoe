@@ -442,6 +442,18 @@ std::shared_ptr<Scene> CaseHandler::openScene(SceneResource resource)
 
 void CaseHandler::loadSlugObject(const std::filesystem::path& fontPath)
 {
+	slugMesh->obj->loadRenderMesh();
+	mRenderMesh->push_back(slugMesh->obj);
+	createObject("SLUG", slugMesh->obj);
+}
+
+void CaseHandler::addSlugFont(const std::filesystem::path& fontPath)
+{
+	slugMesh->obj->addFontAtlas(fontPath);
+}
+
+void CaseHandler::initSlugObject()
+{
 	if (slugMesh->obj)
 	{
 		throw std::runtime_error("SLUGHORN CAN ONLY BE MADE ONCE!");
@@ -458,10 +470,6 @@ void CaseHandler::loadSlugObject(const std::filesystem::path& fontPath)
 	mShader->push_back(shader);
 	SlugMesh* mesh = new SlugMesh(this, "SLUG_MESH", shader);
 	slugMesh->obj.reset(mesh);
-	slugMesh->obj->initFontAtlas(fontPath);
-	slugMesh->obj->loadRenderMesh();
-	mRenderMesh->push_back(slugMesh->obj);
-	createObject("SLUG", slugMesh->obj);
 }
 
 void CaseHandler::attachSlugToCase(std::shared_ptr<Case> selCase)

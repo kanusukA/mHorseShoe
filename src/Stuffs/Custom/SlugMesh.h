@@ -13,6 +13,34 @@
 
 const static std::vector<glm::vec2> QuadFormat = { {0,1}, {1,1}, {1,0}, {0,0} };
 
+const static std::vector<char> mATLAS = {
+	// Special symbols
+	' ', '!', '"', '#', '$', '%', '&',
+	'(', ')', '*', '+', ',', '-', '.', '/',
+
+	// Digits (48–57)
+	'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+
+	// Symbols
+	':', ';', '<', '=', '>', '?', '@',
+
+	// Uppercase letters (65–90)
+	'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J',
+	'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T',
+	'U', 'V', 'W', 'X', 'Y', 'Z',
+
+	// More symbols
+	'[', ']', '^', '_', '`',
+
+	// Lowercase letters (97–122)
+	'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j',
+	'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't',
+	'u', 'v', 'w', 'x', 'y', 'z',
+
+	// Remaining symbols
+	'{', '|', '}', '~'
+};
+
 constexpr static float fontSize = 40.0f;
 static constexpr slughorn::slug_t EXPAND = 0.01;
 
@@ -26,6 +54,8 @@ struct SlugVertexUBO {
 };
 // Format { RGBA32F, RGBA16F, RGBA16UI, RG16UI, RGBA8, RGB32F, R32F };
 typedef slughorn::Atlas::TextureData::Format SlugFormat;
+
+
 
 static vk::Format slugToVkFormat(const SlugFormat& format) {
 	switch (format) {
@@ -57,7 +87,7 @@ static vk::Format slugToVkFormat(const SlugFormat& format) {
 }
 
 struct FontData {
-
+	std::string fontName = "";
 	slughorn::Atlas fontAtlas;
 	SlugVertexUBO slugVertUbo = SlugVertexUBO();
 
@@ -65,8 +95,10 @@ struct FontData {
 	uint32_t curveTexSize = 0;
 	slughorn::Atlas::TextureData bandTexData;
 	uint32_t bandTexSize = 0;
-};
 
+	std::vector<vulkanUtils::SlugVertex> Slugs = {};
+};
+// A singular class for managing text fonts and stuff for now
 class SlugMesh : public RenderMesh {
 public:
 	std::vector<FontData> fontsData = {};
@@ -76,6 +108,8 @@ public:
 	std::vector<std::pair<uint16_t, slughorn::Atlas::Shape>> shapes{};
 
 	std::shared_ptr<SlugShader> slugShader;
+
+	std::vector<std::filesystem::path>* fontFiles = nullptr;
 
 	std::vector<vulkanUtils::SlugVertex> slugVertices{};
 	
@@ -87,15 +121,40 @@ public:
 
 		rotation.x = 90.0f;
 		position.z = -15.0f;
+
+		fontFiles = builderCxt_p->resourceHandler->fetchResourceGroupVecByIndex(ResourceGroup::FONT);
 	
 	}
 
-	void initFontAtlas(const std::filesystem::path& fontPath);
+	void addFontAtlas(const std::filesystem::path& fontPath);
+
+	void writeString(std::string str, FontData* font) {
+		mesh.clear();
+		mesh.push_back(MeshData());
+
+		for (size_t i = 0; i < str.size(); i++)
+		{
+			unsigned char uc = static_cast<unsigned char>(i);
+
+			if (uc < 32 || uc > 126) {
+				ToastComponent::GetInstance()->addMessage("CHAR NOT IN ATLAS : " + uc);
+				uc = 34;
+			}
+			else {
+				uc = uc - 32;
+			}
+
+			return mesh.front().vertices.push_back(font->Slugs.at(uc));
+
+		}
+		
+
+	}
 
 	void loadRenderMesh() override {
 		if (isMeshLoaded) return;
 		// DOES NOT LOAD A NORMAL MESH
-		setString("KanusukA",&fontsData.at(currentFont));
+		/*setString("KanusukA",&fontsData.at(currentFont));*/
 		updateSlugBuf();
 		isMeshLoaded = true;
 
@@ -172,6 +231,78 @@ public:
 		}
 		
 
+	}
+
+	void calSlugChars(FontData* font) {
+		float m_advance = 0;
+		int index = 0;
+
+		//mesh.push_back(MeshData());
+
+		auto bandTextureData = font->fontAtlas.getBandTextureData().bytes;
+
+		for (size_t i = 0; i < mATLAS.size(); i++)
+		{
+			
+			auto shape = font->fontAtlas.getShape(slughorn::Key(mATLAS[i]));
+
+			if (!shape.has_value())
+			{
+				ToastComponent::GetInstance()->addMessage("No Key for Char : " + mATLAS[i]);
+				continue;
+			}
+
+			auto quad = shape->computeQuad(slughorn::Transform());
+
+			glm::mat4x4 positions = {
+				{quad.x0 + m_advance, 0, quad.y0,  1},
+				{quad.x1 + m_advance, 0, quad.y0,  1},
+				{quad.x1 + m_advance, 0,quad.y1,  1},
+				{quad.x0 + m_advance, 0,quad.y1,  1},
+			};
+
+
+			auto emX0 = (float)shape->bearingX - EXPAND;
+			auto emY0 = (float)(shape->bearingY - shape->height) - EXPAND;
+			auto emX1 = (float)(shape->bearingX - shape->width) + EXPAND;
+			auto emY1 = (float)shape->bearingY + EXPAND;
+
+
+			glm::mat4x4 emCoords = {
+				{emX0, emY0 , 0 , 0},
+				{emX1, emY0 , 1 , 0},
+				{emX1, emY1 , 1 , 1},
+				{emX0, emY1 , 0 , 1}
+			};
+
+			for (size_t vert = 0; vert < 4; vert++)
+			{
+				// SLUGHORN METHOD
+				vulkanUtils::SlugVertex slugVert = vulkanUtils::SlugVertex();
+
+				slugVert.emCoord = emCoords[vert];
+
+				slugVert.band = {
+					shape->bandScaleX, shape->bandScaleY,
+					shape->bandOffsetX, shape->bandOffsetY
+				};
+
+				slugVert.tex = {
+					shape->bandTexX, shape->bandTexY,
+					shape->bandMaxX, shape->bandMaxY
+				};
+
+				// position
+				slugVert.pos = positions[vert];
+
+				slugVert.color = { 0.5f, 0.1f, 0.1f, 1.0f };
+
+				font->Slugs.push_back(std::move(slugVert));
+
+			}
+
+			m_advance += shape->advance;
+		}
 	}
 
 	// runs and sets vertex buffer for this string
@@ -361,8 +492,6 @@ public:
 			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 1));
 
 			m_advance += shape->advance;
-			
-			
 		}
 		
 	}

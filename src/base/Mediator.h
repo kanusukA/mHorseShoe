@@ -179,6 +179,32 @@ public:
 		}*/
 		
 	}
+
+	int ResourceSelector(std::vector<std::filesystem::path>* paths, const std::string label, int selectedIndex) {
+		int selection = selectedIndex;
+		if (paths && paths->size() > 0)
+		{
+			if (ImGui::BeginCombo(label.c_str(), paths->at(selectedIndex).filename().string().c_str()))
+			{
+				for (size_t i = 0; i < paths->size(); i++)
+				{
+					if (ImGui::Selectable(paths->at(i).filename().string().c_str(), selectedIndex == i))
+					{
+						selection = i;
+					}
+					ImGui::SetItemTooltip(paths->at(i).string().c_str());
+				}
+
+				ImGui::EndCombo();
+			}
+		}
+		else {
+			ImGui::Text("Paths Invalid!");
+		}
+
+		return selection;
+
+	}
 };
 
 // ModelComponent is the mediator layer between ViewComponent and GDSource

@@ -39,7 +39,6 @@ public:
 	std::shared_ptr<SScenes> mScenes = std::make_shared<SScenes>();
 	std::shared_ptr<SObjects> mObjects = std::make_shared<SObjects>();
 
-
 	std::shared_ptr<SShader> mShader = std::make_shared<SShader>();
 	std::shared_ptr<SRenderMesh> mRenderMesh = std::make_shared<SRenderMesh>();
 
@@ -71,15 +70,15 @@ public:
 	CaseHandler(Monster* monster) : GDBuilderContext(ResourceHandler::GetInstance(), monster) {
 		//stuffHandler = std::make_unique<StuffHandler>(monster, kint);
 		//oScnManager = monster->oScnManager;
-		
-
+		initSlugObject();
 	};
 
 	// Used to start CaseHandler with a predefined case as the program starts
 	CaseHandler(Monster* monster, Case* case_p) : GDBuilderContext(ResourceHandler::GetInstance(), monster) {
 
 		//stuffHandler = std::make_unique<StuffHandler>(monster, kint);
-//		oScnManager = monster->oScnManager;
+		//oScnManager = monster->oScnManager;
+		initSlugObject();
 
 	};
 
@@ -94,7 +93,6 @@ public:
 	bool createShader(std::string name_p, std::filesystem::path* vertPath, std::filesystem::path* fragPath);
 	bool createRenderMesh(std::string name_p, std::filesystem::path* mesh, std::shared_ptr<Shader> shader);
 
-
 	void loadCase(std::shared_ptr<Case> case_p);
 	void loadScene(std::shared_ptr<Scene> scene_p);
 
@@ -105,6 +103,10 @@ public:
 	std::shared_ptr<Scene> openScene(SceneResource resource);
 
 	void loadSlugObject(const std::filesystem::path& fontPath);
+
+	void addSlugFont(const std::filesystem::path& fontPath);
+
+	void initSlugObject();
 
 	void attachSlugToCase(std::shared_ptr<Case> selCase);
 	

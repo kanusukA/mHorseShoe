@@ -5,9 +5,10 @@
 #define SLUGHORN_FREETYPE_IMPLEMENTATION
 #include <slughorn/freetype.hpp>
 
-void SlugMesh::initFontAtlas(const std::filesystem::path& fontPath)
+void SlugMesh::addFontAtlas(const std::filesystem::path& fontPath)
 {
 	FontData fontData = FontData();
+	fontData.fontName = fontPath.filename().string();
 	if (!std::filesystem::exists(fontPath))
 	{
 		throw std::runtime_error("INVALID FONTPATH");
@@ -42,6 +43,8 @@ void SlugMesh::initFontAtlas(const std::filesystem::path& fontPath)
 			fontData.bandTexSize = bandBytePerTexSize;
 
 			fontsData.push_back(std::move(fontData));
+
+			calSlugChars(&fontsData.back());
 
 			//slugShader->initSlugShader(
 			//	bandTexData.width,

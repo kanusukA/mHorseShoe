@@ -819,7 +819,9 @@ public:
 	glm::vec3 scale = glm::vec3(1.0f);
 
 	vk::raii::Buffer vertexBuffer = nullptr;
+	VmaAllocation vertexAllocation;
 	vk::raii::Buffer indexBuffer = nullptr;
+	VmaAllocation indexAllocation;
 	
 	std::vector<MeshData> mesh{};
 
