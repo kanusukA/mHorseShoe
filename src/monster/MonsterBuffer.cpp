@@ -44,12 +44,12 @@ uint32_t MonsterBufferManager::createVertexBuffer(std::vector<vulkanUtils::Verte
 	return vkMemAlloc.vertexBuffer.size() - 1;
 }
 
-std::pair<vk::raii::Buffer, VmaAllocation> MonsterBufferManager::createGetVertexBuffer(std::vector<vulkanUtils::Vertex> vertices)
+std::pair<vk::raii::Buffer, VmaAllocationInfo> MonsterBufferManager::createGetVertexBuffer(std::vector<vulkanUtils::Vertex> vertices)
 {
 	return createGetVertexBuffer(sizeof(vertices.front()) * vertices.size(), vertices.data());
 }
 
-std::pair<vk::raii::Buffer, VmaAllocation> MonsterBufferManager::createGetVertexBuffer(const vk::DeviceSize& bufSize, void* data)
+std::pair<vk::raii::Buffer, VmaAllocationInfo> MonsterBufferManager::createGetVertexBuffer(const vk::DeviceSize& bufSize, void* data)
 {
 	vk::DeviceSize bufferSize = bufSize;
 	// Create a staging buffer (stored in the CPU for quick access and change)
@@ -64,16 +64,18 @@ std::pair<vk::raii::Buffer, VmaAllocation> MonsterBufferManager::createGetVertex
 	vmaCopyMemoryToAllocation(vkMemAlloc.vmaAllocator, data, stagingBufferAlloc, 0, bufferSize);
 
 	// create the device_local(graphics crad memory) buffer
+	VmaAllocationInfo info;
 	auto [vkBuffer, vkBufferAlloc] = createBuffer(
 		bufferSize,
 		vk::BufferUsageFlagBits::eVertexBuffer | vk::BufferUsageFlagBits::eTransferDst,
 		VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
-		VMA_MEMORY_USAGE_AUTO
+		VMA_MEMORY_USAGE_AUTO,
+		&info
 	);
 
 	copyBuffer(stagingBuffer, vkBuffer, bufferSize);
 
-	return { vk::raii::Buffer(vkMonsterStats->device, vkBuffer) , vkBufferAlloc };
+	return { vk::raii::Buffer(vkMonsterStats->device, vkBuffer) , info };
 }
 	
 
@@ -113,7 +115,7 @@ uint32_t MonsterBufferManager::createIndexBuffer(std::vector<uint16_t> indices) 
 	return vkMemAlloc.indexBuffer.size() - 1;
 }
 
-std::pair<vk::raii::Buffer, VmaAllocation> MonsterBufferManager::createGetIndexBuffer(std::vector<uint16_t> indices)
+std::pair<vk::raii::Buffer, VmaAllocationInfo> MonsterBufferManager::createGetIndexBuffer(std::vector<uint16_t> indices)
 {
 
 	vk::DeviceSize bufferSize = sizeof(indices[0]) * indices.size();
@@ -129,16 +131,18 @@ std::pair<vk::raii::Buffer, VmaAllocation> MonsterBufferManager::createGetIndexB
 	vmaCopyMemoryToAllocation(vkMemAlloc.vmaAllocator, indices.data(), stagingBufferAlloc, 0, bufferSize);
 
 	// create the device_local(graphics card memory) buffer
+	VmaAllocationInfo info;
 	auto [vkBuffer, vkBufferAlloc] = createBuffer(
 		bufferSize,
 		vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
 		VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
-		VMA_MEMORY_USAGE_AUTO
+		VMA_MEMORY_USAGE_AUTO,
+		&info
 	);
 
 	copyBuffer(stagingBuffer, vkBuffer, bufferSize);
 
-	return { vk::raii::Buffer(vkMonsterStats->device, vkBuffer) , vkBufferAlloc};
+	return { vk::raii::Buffer(vkMonsterStats->device, vkBuffer) , info};
 }
 
 void MonsterBufferManager::createUniformBuffers()

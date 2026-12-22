@@ -97,6 +97,7 @@ struct FontData {
 	uint32_t bandTexSize = 0;
 
 	std::vector<vulkanUtils::SlugVertex> Slugs = {};
+	
 };
 // A singular class for managing text fonts and stuff for now
 class SlugMesh : public RenderMesh {
@@ -117,6 +118,8 @@ public:
 		RenderMesh(builderCxt_p, name_p, "", slugShader_p) {
 		slugShader = slugShader_p;
 
+		mesh.push_back(MeshData());
+
 		//allocatingBufferSizes = { sizeof(UniformBufferObject), sizeof(SlugVertexUBO) }; // check in initFontAtlas
 
 		rotation.x = 90.0f;
@@ -129,8 +132,9 @@ public:
 	void addFontAtlas(const std::filesystem::path& fontPath);
 
 	void writeString(std::string str, FontData* font) {
+		 
 		mesh.clear();
-		mesh.push_back(MeshData());
+		
 
 		for (size_t i = 0; i < str.size(); i++)
 		{
@@ -143,11 +147,30 @@ public:
 			else {
 				uc = uc - 32;
 			}
-
-			return mesh.front().vertices.push_back(font->Slugs.at(uc));
+			
+			mesh.front().indices.push_back(static_cast<uint16_t>(uc));
+			mesh.front().indices.push_back(static_cast<uint16_t>(uc + 1));
+			mesh.front().indices.push_back(static_cast<uint16_t>(uc + 2));
+			mesh.front().indices.push_back(static_cast<uint16_t>(uc));
+			mesh.front().indices.push_back(static_cast<uint16_t>(uc + 2));
+			mesh.front().indices.push_back(static_cast<uint16_t>(uc + 3));
 
 		}
-		
+
+		syncIndexData();
+	}
+
+	void syncMeshData() override {
+		memcpy(vertexAllocation->GetMappedData(), slugVertices.data(), sizeof(vulkanUtils::SlugVertex) * slugVertices.size());
+		// index buffer is not touched here.
+	}
+	void syncIndexData() {
+		memcpy(indexAllocation->GetMappedData(), mesh.front().indices.data(), mesh.front().indices.size() * sizeof(uint16_t));
+	}
+
+	void vkLoadFontVertex(FontData* font) { // Vertex Buffer has to loaded at the start and contains all the slugs for that font(time 4).
+		slugVertices = font->Slugs;
+		syncMeshData();
 
 	}
 
@@ -193,7 +216,8 @@ public:
 	}
 
 	void _loadVertexIndexBuffers() override {
-		vertexBuffer = builderCxt->monster->createGetVertexBuffer(sizeof(slugVertices.front()) * slugVertices.size(), slugVertices.data()).first;
+		//vertexBuffer = builderCxt->monster->createGetVertexBuffer(sizeof(slugVertices.front()) * slugVertices.size(), slugVertices.data()).first;
+		vertexBuffer = builderCxt->monster->createGetVertexBuffer(sizeof(vulkanUtils::SlugVertex) * mATLAS.size() * 4 , nullptr).first;
 		indexBuffer = builderCxt->monster->createGetIndexBuffer(std::vector<uint16_t>(4000)).first; // 4 index for a single char, so 1000 char limit
 		
 	}
@@ -302,6 +326,13 @@ public:
 				font->Slugs.push_back(std::move(slugVert));
 
 			}
+
+			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 4));
+			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 3));
+			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 2));
+			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 4));
+			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 2));
+			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 1));
 
 			m_advance += shape->advance;
 		}

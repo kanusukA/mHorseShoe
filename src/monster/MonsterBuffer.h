@@ -15,11 +15,11 @@ public:
 
 	void createVertexBuffer();
 	uint32_t createVertexBuffer(std::vector<vulkanUtils::Vertex> vertices);
-	std::pair<vk::raii::Buffer, VmaAllocation> createGetVertexBuffer(std::vector<vulkanUtils::Vertex> vertices);
-	std::pair<vk::raii::Buffer, VmaAllocation> createGetVertexBuffer(const vk::DeviceSize& bufSize, void* data);
+	std::pair<vk::raii::Buffer, VmaAllocationInfo> createGetVertexBuffer(std::vector<vulkanUtils::Vertex> vertices);
+	std::pair<vk::raii::Buffer, VmaAllocationInfo> createGetVertexBuffer(const vk::DeviceSize& bufSize, void* data);
 	void createIndexBuffer();
 	uint32_t createIndexBuffer(std::vector<uint16_t> indices);
-	std::pair<vk::raii::Buffer, VmaAllocation> createGetIndexBuffer(std::vector<uint16_t> indices);
+	std::pair<vk::raii::Buffer, VmaAllocationInfo> createGetIndexBuffer(std::vector<uint16_t> indices);
 	void createUniformBuffers();
 	uint32_t createUniformBuffers(const AllocatingBufferInfo& bufferInfo);
 	void createMonsterBuffer(const AllocatingBufferInfo& bufferInfo, MonsterBuffer* buffer);

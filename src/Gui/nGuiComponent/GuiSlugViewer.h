@@ -22,6 +22,10 @@ public:
 	void addSlugFont(const std::filesystem::path& path) {
 		this->gdSource->getCaseHandler()->addSlugFont(path);
 	}
+
+	void selectFont(uint32_t index) {
+		slugMesh->obj->currentFont = index;
+	}
 	
 };
 

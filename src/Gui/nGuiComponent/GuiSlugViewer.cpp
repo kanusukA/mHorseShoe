@@ -18,6 +18,15 @@ void GuiSlugViewerView::view()
 		ImGui::Text("Slug Mesh Name : "); ImGui::SameLine();
 		ImGui::Text(model->slugMesh->obj->getName().c_str());
 
+		ImGui::Text("CURRENT SELECTION : "); ImGui::SameLine();
+		if (model->slugMesh->obj->fontsData.size() > model->slugMesh->obj->currentFont)
+		{
+			ImGui::Text(model->slugMesh->obj->fontsData.at(model->slugMesh->obj->currentFont).fontName.c_str());
+		}
+		else {
+			ImGui::Text("NONE");
+		}
+
 		selectedFontFile = ResourceSelector(model->slugMesh->obj->fontFiles, "Font Files", selectedFontFile);
 
 		if (ImGui::Button("add Font"))
@@ -35,6 +44,10 @@ void GuiSlugViewerView::view()
 				ImGui::Text(std::to_string(model->slugMesh->obj->fontsData.at(i).bandTexSize).c_str());
 				ImGui::Text("Curve Texture Data");
 				ImGui::Text(std::to_string(model->slugMesh->obj->fontsData.at(i).curveTexSize).c_str());
+				if (ImGui::Button("Select"))
+				{
+					model->slugMesh->obj->currentFont = i;
+				}
 
 				ImGui::TreePop();
 			}

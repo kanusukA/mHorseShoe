@@ -51,14 +51,15 @@ public:
 		
 	}
 
-	void syncMeshData() {
-		
+	virtual void syncMeshData() {
+		memcpy(vertexAllocation.pMappedData, mesh.front().vertices.data(), mesh.front().vertices.size() * sizeof(vulkanUtils::Vertex));
+		memcpy(indexAllocation.pMappedData, mesh.front().indices.data(), mesh.front().indices.size() * sizeof(uint16_t));
 	}
 
 	void _loadVertexIndexBuffers() override {
 		
 		std::tie(vertexBuffer,vertexAllocation) = builderCxt->monster->createGetVertexBuffer(mesh.front().vertices);
-		std::tie(indexBuffer, indexAllocation) = builderCxt->monster->createGetIndexBuffer(mesh.front().indices);
+		std::tie(indexBuffer,indexAllocation) = builderCxt->monster->createGetIndexBuffer(mesh.front().indices);
 	}
 
 	void updateDescriptorWrite(vk::raii::Device* device) override {
