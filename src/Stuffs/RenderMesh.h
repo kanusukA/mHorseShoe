@@ -51,7 +51,12 @@ public:
 		
 	}
 
+	void syncMeshData() {
+		
+	}
+
 	void _loadVertexIndexBuffers() override {
+		
 		std::tie(vertexBuffer,vertexAllocation) = builderCxt->monster->createGetVertexBuffer(mesh.front().vertices);
 		std::tie(indexBuffer, indexAllocation) = builderCxt->monster->createGetIndexBuffer(mesh.front().indices);
 	}

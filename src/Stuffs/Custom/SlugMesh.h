@@ -160,6 +160,7 @@ public:
 
 	}
 
+
 	void updateObj() override {
 		if (fontsData.empty() || (fontsData.size() - 1) > currentFont )
 		{
@@ -193,7 +194,8 @@ public:
 
 	void _loadVertexIndexBuffers() override {
 		vertexBuffer = builderCxt->monster->createGetVertexBuffer(sizeof(slugVertices.front()) * slugVertices.size(), slugVertices.data()).first;
-		indexBuffer = builderCxt->monster->createGetIndexBuffer(mesh.front().indices).first;
+		indexBuffer = builderCxt->monster->createGetIndexBuffer(std::vector<uint16_t>(4000)).first; // 4 index for a single char, so 1000 char limit
+		
 	}
 
 	void updateDescriptorWrite(vk::raii::Device* device) override {
