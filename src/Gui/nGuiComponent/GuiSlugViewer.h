@@ -7,6 +7,8 @@ public:
 
 	std::shared_ptr<Observ<SlugMesh>> slugMesh;
 
+	std::string writter = "";
+
 	GuiSlugViewerModel(const char* name_p) : ModelComponent(name_p) {}
 
 	void init() override {
@@ -25,6 +27,14 @@ public:
 
 	void selectFont(uint32_t index) {
 		slugMesh->obj->currentFont = index;
+	}
+
+	void loadVertex() {
+		slugMesh->obj->vkLoadFontVertex();
+	}
+
+	void writeString() {
+		slugMesh->obj->writeString(writter);
 	}
 	
 };

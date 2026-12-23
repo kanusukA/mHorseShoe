@@ -53,29 +53,73 @@ std::pair<vk::raii::Buffer, VmaAllocationInfo> MonsterBufferManager::createGetVe
 {
 	vk::DeviceSize bufferSize = bufSize;
 	// Create a staging buffer (stored in the CPU for quick access and change)
+	VmaAllocationInfo info;
 	auto [stagingBuffer, stagingBufferAlloc] = createBuffer(
 		bufferSize,
 		vk::BufferUsageFlagBits::eTransferSrc,
 		VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
-		VMA_MEMORY_USAGE_AUTO
+		VMA_MEMORY_USAGE_AUTO,
+		&info
 	);
 
 	// add data to the staging buffer
-	vmaCopyMemoryToAllocation(vkMemAlloc.vmaAllocator, data, stagingBufferAlloc, 0, bufferSize);
+	if (data)
+	{
+		vmaCopyMemoryToAllocation(vkMemAlloc.vmaAllocator, data, stagingBufferAlloc, 0, bufferSize);
+	}
+	else {
+		int empty = 0;
+		vmaCopyMemoryToAllocation(vkMemAlloc.vmaAllocator, &empty, stagingBufferAlloc, 0, sizeof(empty));
+	}
 
 	// create the device_local(graphics crad memory) buffer
-	VmaAllocationInfo info;
+	
 	auto [vkBuffer, vkBufferAlloc] = createBuffer(
 		bufferSize,
 		vk::BufferUsageFlagBits::eVertexBuffer | vk::BufferUsageFlagBits::eTransferDst,
 		VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
-		VMA_MEMORY_USAGE_AUTO,
-		&info
+		VMA_MEMORY_USAGE_AUTO
 	);
 
 	copyBuffer(stagingBuffer, vkBuffer, bufferSize);
 
 	return { vk::raii::Buffer(vkMonsterStats->device, vkBuffer) , info };
+}
+
+std::pair<vk::raii::Buffer, vk::raii::Buffer> MonsterBufferManager::createGetVertexBuffer(const vk::DeviceSize& bufSize, void* data, VmaAllocationInfo* info_out)
+{
+	vk::DeviceSize bufferSize = bufSize;
+	// Create a staging buffer (stored in the CPU for quick access and change)
+	auto [stagingBuffer, stagingBufferAlloc] = createBuffer(
+		bufferSize,
+		vk::BufferUsageFlagBits::eTransferSrc,
+		VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
+		VMA_MEMORY_USAGE_AUTO,
+		info_out
+	);
+
+	// add data to the staging buffer
+	if (data)
+	{
+		vmaCopyMemoryToAllocation(vkMemAlloc.vmaAllocator, data, stagingBufferAlloc, 0, bufferSize);
+	}
+	else {
+		int empty = 0;
+		vmaCopyMemoryToAllocation(vkMemAlloc.vmaAllocator, &empty, stagingBufferAlloc, 0, sizeof(empty));
+	}
+
+	// create the device_local(graphics crad memory) buffer
+
+	auto [vkBuffer, vkBufferAlloc] = createBuffer(
+		bufferSize,
+		vk::BufferUsageFlagBits::eVertexBuffer | vk::BufferUsageFlagBits::eTransferDst,
+		VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+		VMA_MEMORY_USAGE_AUTO
+	);
+
+	copyBuffer(stagingBuffer, vkBuffer, bufferSize);
+
+	return { vk::raii::Buffer(vkMonsterStats->device, vkBuffer) , vk::raii::Buffer(vkMonsterStats->device, stagingBuffer)};
 }
 	
 
@@ -98,6 +142,7 @@ uint32_t MonsterBufferManager::createIndexBuffer(std::vector<uint16_t> indices) 
 	);
 
 	// add data to the staging buffer
+
 	vmaCopyMemoryToAllocation(vkMemAlloc.vmaAllocator, indices.data(), stagingBufferAlloc, 0, bufferSize);
 
 	// create the device_local(graphics crad memory) buffer
@@ -120,29 +165,59 @@ std::pair<vk::raii::Buffer, VmaAllocationInfo> MonsterBufferManager::createGetIn
 
 	vk::DeviceSize bufferSize = sizeof(indices[0]) * indices.size();
 	// Create a staging buffer (stored in the CPU for quick access and change)
+	VmaAllocationInfo info;
 	auto [stagingBuffer, stagingBufferAlloc] = createBuffer(
 		bufferSize,
 		vk::BufferUsageFlagBits::eTransferSrc,
 		VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
-		VMA_MEMORY_USAGE_AUTO
+		VMA_MEMORY_USAGE_AUTO,
+		&info
 	);
 
 	// add data to the staging buffer
 	vmaCopyMemoryToAllocation(vkMemAlloc.vmaAllocator, indices.data(), stagingBufferAlloc, 0, bufferSize);
 
 	// create the device_local(graphics card memory) buffer
-	VmaAllocationInfo info;
+	
 	auto [vkBuffer, vkBufferAlloc] = createBuffer(
 		bufferSize,
 		vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
 		VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
-		VMA_MEMORY_USAGE_AUTO,
-		&info
+		VMA_MEMORY_USAGE_AUTO
 	);
 
 	copyBuffer(stagingBuffer, vkBuffer, bufferSize);
 
 	return { vk::raii::Buffer(vkMonsterStats->device, vkBuffer) , info};
+}
+
+std::pair<vk::raii::Buffer, vk::raii::Buffer> MonsterBufferManager::createGetIndexBuffer(std::vector<uint16_t> indices, VmaAllocationInfo* info_out)
+{
+	vk::DeviceSize bufferSize = sizeof(indices[0]) * indices.size();
+	// Create a staging buffer (stored in the CPU for quick access and change)
+	auto [stagingBuffer, stagingBufferAlloc] = createBuffer(
+		bufferSize,
+		vk::BufferUsageFlagBits::eTransferSrc,
+		VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT,
+		VMA_MEMORY_USAGE_AUTO,
+		info_out
+	);
+
+	// add data to the staging buffer
+	vmaCopyMemoryToAllocation(vkMemAlloc.vmaAllocator, indices.data(), stagingBufferAlloc, 0, bufferSize);
+
+	// create the device_local(graphics card memory) buffer
+
+	auto [vkBuffer, vkBufferAlloc] = createBuffer(
+		bufferSize,
+		vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
+		VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+		VMA_MEMORY_USAGE_AUTO
+	);
+
+	copyBuffer(stagingBuffer, vkBuffer, bufferSize);
+
+	return { vk::raii::Buffer(vkMonsterStats->device, vkBuffer), vk::raii::Buffer(vkMonsterStats->device, stagingBuffer)};
 }
 
 void MonsterBufferManager::createUniformBuffers()

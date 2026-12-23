@@ -26,16 +26,16 @@ void SlugMesh::addFontAtlas(const std::filesystem::path& fontPath)
 
 			vk::DeviceSize bandBytePerTexSize = size_t(bandTexData.width) * bandTexData.height * bandTexData.bytesPerTexel(bandTexData.format);
 			vk::DeviceSize curveBytePerTexSize = size_t(curveTexData.width) * curveTexData.height * curveTexData.bytesPerTexel(curveTexData.format);
-			allocatingBufferSizes = {};
-			allocatingBufferSizes.emplace_back(sizeof(UniformBufferObject));
-			AllocatingBufferInfo curveBufferInfo = AllocatingBufferInfo(curveBytePerTexSize);
+			/*allocatingBufferSizes = {};
+			allocatingBufferSizes.emplace_back(sizeof(UniformBufferObject));*/ // Allocating Buffers are create when vertex and index buffers are being loaded!
+			/*AllocatingBufferInfo curveBufferInfo = AllocatingBufferInfo(curveBytePerTexSize);
 			curveBufferInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
 			AllocatingBufferInfo bandBufferInfo = AllocatingBufferInfo(bandBytePerTexSize);
-			bandBufferInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
-			allocatingBufferSizes.push_back(std::move(curveBufferInfo));
+			bandBufferInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;*/
+			/*allocatingBufferSizes.push_back(std::move(curveBufferInfo));
 			allocatingBufferSizes.push_back(std::move(bandBufferInfo));
 
-			allocatingBufferSizes.emplace_back(sizeof(SlugVertexUBO));
+			allocatingBufferSizes.emplace_back(sizeof(SlugVertexUBO));*/
 
 			fontData.bandTexData = bandTexData;
 			fontData.curveTexData = curveTexData;

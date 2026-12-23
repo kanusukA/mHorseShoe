@@ -54,6 +54,18 @@ void GuiSlugViewerView::view()
 
 
 		}
+
+		ImGui::Spacing();
+
+		if (ImGui::Button("vertexLoad"))
+		{
+			model->loadVertex();
+		}
+		ImGui::InputText("Sample", &model->writter);
+		if (ImGui::Button("Set Text"))
+		{
+			model->writeString();
+		}
 	}
 
 	ImGui::End();

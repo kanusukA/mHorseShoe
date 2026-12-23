@@ -131,14 +131,11 @@ public:
 
 	void addFontAtlas(const std::filesystem::path& fontPath);
 
-	void writeString(std::string str, FontData* font) {
-		 
+	void writeString(std::string str) {
 		mesh.clear();
-		
-
 		for (size_t i = 0; i < str.size(); i++)
 		{
-			unsigned char uc = static_cast<unsigned char>(i);
+			unsigned char uc = static_cast<unsigned char>(str.at(i));
 
 			if (uc < 32 || uc > 126) {
 				ToastComponent::GetInstance()->addMessage("CHAR NOT IN ATLAS : " + uc);
@@ -161,17 +158,36 @@ public:
 	}
 
 	void syncMeshData() override {
-		memcpy(vertexAllocation->GetMappedData(), slugVertices.data(), sizeof(vulkanUtils::SlugVertex) * slugVertices.size());
+		if (isMeshVkLoaded)
+		{
+			memcpy(vertexAllocation.pMappedData, slugVertices.data(), sizeof(vulkanUtils::SlugVertex) * slugVertices.size());
+			builderCxt->monster->copyBuffer(vertexStagingBuffer, vertexBuffer, sizeof(vulkanUtils::SlugVertex) * slugVertices.size());
+		}
+		else {
+			ToastComponent::GetInstance()->addMessage("Slug Mesh is not loaded!!");
+		}
+		
 		// index buffer is not touched here.
 	}
 	void syncIndexData() {
-		memcpy(indexAllocation->GetMappedData(), mesh.front().indices.data(), mesh.front().indices.size() * sizeof(uint16_t));
+		if (isMeshVkLoaded)
+		{
+			memcpy(indexAllocation.pMappedData, mesh.front().indices.data(), mesh.front().indices.size() * sizeof(uint16_t));
+			builderCxt->monster->copyBuffer(indexStagingBuffer, indexBuffer, mesh.front().indices.size() * sizeof(uint16_t));
+		}
+		else {
+			ToastComponent::GetInstance()->addMessage("Slug Mesh is not loaded!!");
+		}
+		
 	}
 
 	void vkLoadFontVertex(FontData* font) { // Vertex Buffer has to loaded at the start and contains all the slugs for that font(time 4).
 		slugVertices = font->Slugs;
 		syncMeshData();
-
+	}
+	void vkLoadFontVertex() { 
+		slugVertices = fontsData.at(currentFont).Slugs;
+		syncMeshData();
 	}
 
 	void loadRenderMesh() override {
@@ -215,10 +231,24 @@ public:
 
 	}
 
+	void _loadAllocatingBuffers() {
+		FontData* selectedFont = &fontsData.at(currentFont);
+		allocatingBufferSizes = {};
+		allocatingBufferSizes.emplace_back(sizeof(UniformBufferObject));
+		AllocatingBufferInfo curveBufferInfo = AllocatingBufferInfo(selectedFont->curveTexSize);
+		curveBufferInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
+		AllocatingBufferInfo bandBufferInfo = AllocatingBufferInfo(selectedFont->bandTexSize);
+		bandBufferInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
+		allocatingBufferSizes.push_back(std::move(curveBufferInfo));
+		allocatingBufferSizes.push_back(std::move(bandBufferInfo));
+		allocatingBufferSizes.emplace_back(sizeof(SlugVertexUBO));
+	}
+
 	void _loadVertexIndexBuffers() override {
+		_loadAllocatingBuffers();
 		//vertexBuffer = builderCxt->monster->createGetVertexBuffer(sizeof(slugVertices.front()) * slugVertices.size(), slugVertices.data()).first;
-		vertexBuffer = builderCxt->monster->createGetVertexBuffer(sizeof(vulkanUtils::SlugVertex) * mATLAS.size() * 4 , nullptr).first;
-		indexBuffer = builderCxt->monster->createGetIndexBuffer(std::vector<uint16_t>(4000)).first; // 4 index for a single char, so 1000 char limit
+		std::tie(vertexBuffer, vertexStagingBuffer) = builderCxt->monster->createGetVertexBuffer(sizeof(vulkanUtils::SlugVertex) * mATLAS.size() * 4, nullptr, &vertexAllocation);
+		std::tie(indexBuffer,indexStagingBuffer) = builderCxt->monster->createGetIndexBuffer(std::vector<uint16_t>(4000), &indexAllocation); // 4 index for a single char, so 1000 char limit
 		
 	}
 
@@ -327,12 +357,12 @@ public:
 
 			}
 
-			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 4));
+			/*mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 4));
 			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 3));
 			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 2));
 			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 4));
 			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 2));
-			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 1));
+			mesh.front().indices.push_back(static_cast<uint16_t>(slugVertices.size() - 1));*/
 
 			m_advance += shape->advance;
 		}
