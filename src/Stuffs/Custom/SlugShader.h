@@ -11,6 +11,7 @@ public:
 	{
 		vertex = new vulkanUtils::SlugVertex();
 		fragBuffersCount = 2; // band and shape buffers
+		vertBuffersCount = 3;
 		enableFrag = true;
 	}
 
@@ -45,12 +46,23 @@ public:
 		// Uniform Buffer - vertex
 		if (enableVert)
 		{
-			for (size_t i = 0; i < vertBuffersCount; i++)
+			
+			binds.push_back(
+				vk::DescriptorSetLayoutBinding{
+					.binding = binding,
+					.descriptorType = vk::DescriptorType::eUniformBuffer,
+					.descriptorCount = 1,
+					.stageFlags = vk::ShaderStageFlagBits::eVertex
+				}
+			);
+			binding += 1;
+			
+			for (size_t i = 0; i < vertBuffersCount - 1; i++)
 			{
 				binds.push_back(
 					vk::DescriptorSetLayoutBinding{
 						.binding = binding,
-						.descriptorType = vk::DescriptorType::eUniformBuffer,
+						.descriptorType = vk::DescriptorType::eStorageBuffer,
 						.descriptorCount = 1,
 						.stageFlags = vk::ShaderStageFlagBits::eVertex
 					}

@@ -836,6 +836,8 @@ public:
 	bool containsPushConstants = false;
 	uint32_t pushConstSize = uint32_t(0);
 
+	uint32_t instances = 1; //used to set instance in vkCmdDrawIndexed
+
 	virtual const void* getPushConst() { return nullptr; }
 	// TODO _ VERY BAD DESIGN
 	// THE ORDER OF ALLOCATING BUFFER MUST MATCH!! - TRANSFORM, FRAGMENT, VERTEX | failing to assign in order can result in unexpected results

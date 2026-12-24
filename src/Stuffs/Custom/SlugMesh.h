@@ -15,30 +15,30 @@ const static std::vector<glm::vec2> QuadFormat = { {0,1}, {1,1}, {1,0}, {0,0} };
 
 const static std::vector<char> mATLAS = {
 	// Special symbols
-	' ', '!', '"', '#', '$', '%', '&',
-	'(', ')', '*', '+', ',', '-', '.', '/',
+	' ', '!', '"', '#', '$', '%', '&', // 7
+	'(', ')', '*', '+', ',', '-', '.', '/', //8
 
 	// Digits (48–57)
-	'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+	'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', // 10
 
 	// Symbols
-	':', ';', '<', '=', '>', '?', '@',
+	':', ';', '<', '=', '>', '?', '@', // 7
 
 	// Uppercase letters (65–90)
-	'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J',
-	'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T',
-	'U', 'V', 'W', 'X', 'Y', 'Z',
+	'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', // 10
+	'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', // 10
+	'U', 'V', 'W', 'X', 'Y', 'Z', // 6
 
 	// More symbols
-	'[', ']', '^', '_', '`',
+	'[', ']', '^', '_', '`', // 5
 
 	// Lowercase letters (97–122)
-	'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j',
-	'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't',
-	'u', 'v', 'w', 'x', 'y', 'z',
+	'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', // 10
+	'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', // 10
+	'u', 'v', 'w', 'x', 'y', 'z', // 6
 
 	// Remaining symbols
-	'{', '|', '}', '~'
+	'{', '|', '}', '~' // 4
 };
 
 constexpr static float fontSize = 40.0f;
@@ -86,6 +86,15 @@ static vk::Format slugToVkFormat(const SlugFormat& format) {
 	}
 }
 
+struct SlugData {
+	//glm::vec4 pos;
+	glm::vec4 tex; // bandTexX, bandTexY | bandMaxX, bandMax,y
+	glm::vec4 emCoord;
+	glm::vec4 band; // bandScaleX, bandScaleY | bandOffsetX, bandOffsetY
+	glm::vec4 color;
+};
+
+
 struct FontData {
 	std::string fontName = "";
 	slughorn::Atlas fontAtlas;
@@ -96,7 +105,11 @@ struct FontData {
 	slughorn::Atlas::TextureData bandTexData;
 	uint32_t bandTexSize = 0;
 
-	std::vector<vulkanUtils::SlugVertex> Slugs = {};
+	uint32_t advance = 0;
+
+	slughorn::Quad quad;
+
+	std::vector<SlugData> Slugs = {};
 	
 };
 // A singular class for managing text fonts and stuff for now
@@ -113,6 +126,12 @@ public:
 	std::vector<std::filesystem::path>* fontFiles = nullptr;
 
 	std::vector<vulkanUtils::SlugVertex> slugVertices{};
+
+	std::vector<glm::vec4> positionalData;
+	std::vector<SlugData> atlasData;
+
+	int numberOfAltas = 1;
+	int maxCharLimit = 2000;
 	
 	SlugMesh(GDBuilderContext* builderCxt_p, std::string name_p, std::shared_ptr<SlugShader> slugShader_p) :
 		RenderMesh(builderCxt_p, name_p, "", slugShader_p) {
@@ -133,43 +152,84 @@ public:
 
 	void writeString(std::string str) {
 		mesh.clear();
+		positionalData.clear();
 		for (size_t i = 0; i < str.size(); i++)
 		{
-			unsigned char uc = static_cast<unsigned char>(str.at(i));
+			uint16_t uc = static_cast<uint16_t>(str.at(i));
 
 			if (uc < 32 || uc > 126) {
 				ToastComponent::GetInstance()->addMessage("CHAR NOT IN ATLAS : " + uc);
 				uc = 34;
 			}
-			else {
-				uc = uc - 32;
-			}
 			
-			mesh.front().indices.push_back(static_cast<uint16_t>(uc));
+			uc = (uc - 33);
+			auto& font = fontsData.at(uc);
+			glm::mat4x4 quad = glm::mat4x4({
+				{ font.quad.x0, font.quad.y0,font.advance, uc * 4 },
+				{ font.quad.x1, font.quad.y0,font.advance, uc * 4 },
+				{ font.quad.x1, font.quad.y1,font.advance, uc * 4 },
+				{ font.quad.x0, font.quad.y1,font.advance, uc * 4 },
+				});
+			positionalData.emplace_back();
+			
+
+			
+			/*mesh.front().indices.push_back(static_cast<uint16_t>(uc));
 			mesh.front().indices.push_back(static_cast<uint16_t>(uc + 1));
 			mesh.front().indices.push_back(static_cast<uint16_t>(uc + 2));
 			mesh.front().indices.push_back(static_cast<uint16_t>(uc));
 			mesh.front().indices.push_back(static_cast<uint16_t>(uc + 2));
-			mesh.front().indices.push_back(static_cast<uint16_t>(uc + 3));
+			mesh.front().indices.push_back(static_cast<uint16_t>(uc + 3));*/
 
 		}
 
-		syncIndexData();
+		instances = str.size();
+
+		
+	}
+
+	void syncAtlasBuffer() {
+		if (isMeshVkLoaded)
+		{
+			for (const auto& buffer : vertexUboBuffer.at(1))
+			{
+				memcpy(buffer.allocInfo.pMappedData, atlasData.data(), sizeof(SlugData) * atlasData.size());
+			}
+		}
+	}
+	void syncStringBuffer() {
+		if (isMeshVkLoaded)
+		{
+			for (const auto& buffer : vertexUboBuffer.at(2))
+			{
+				memcpy(buffer.allocInfo.pMappedData, positionalData.data(), sizeof(glm::vec4) * positionalData.size());
+			}
+		}
 	}
 
 	void syncMeshData() override {
-		if (isMeshVkLoaded)
+
+
+		/*if (isMeshVkLoaded)
 		{
 			memcpy(vertexAllocation.pMappedData, slugVertices.data(), sizeof(vulkanUtils::SlugVertex) * slugVertices.size());
 			builderCxt->monster->copyBuffer(vertexStagingBuffer, vertexBuffer, sizeof(vulkanUtils::SlugVertex) * slugVertices.size());
 		}
 		else {
 			ToastComponent::GetInstance()->addMessage("Slug Mesh is not loaded!!");
-		}
+		}*/
 		
 		// index buffer is not touched here.
+
 	}
 	void syncIndexData() {
+		mesh.front().indices.clear();
+		mesh.front().indices.push_back(static_cast<uint16_t>(0));
+		mesh.front().indices.push_back(static_cast<uint16_t>(1));
+		mesh.front().indices.push_back(static_cast<uint16_t>(2));
+		mesh.front().indices.push_back(static_cast<uint16_t>(0));
+		mesh.front().indices.push_back(static_cast<uint16_t>(2));
+		mesh.front().indices.push_back(static_cast<uint16_t>(3));
 		if (isMeshVkLoaded)
 		{
 			memcpy(indexAllocation.pMappedData, mesh.front().indices.data(), mesh.front().indices.size() * sizeof(uint16_t));
@@ -182,11 +242,11 @@ public:
 	}
 
 	void vkLoadFontVertex(FontData* font) { // Vertex Buffer has to loaded at the start and contains all the slugs for that font(time 4).
-		slugVertices = font->Slugs;
+		//slugVertices = font->Slugs;
 		syncMeshData();
 	}
 	void vkLoadFontVertex() { 
-		slugVertices = fontsData.at(currentFont).Slugs;
+		//slugVertices = fontsData.at(currentFont).Slugs;
 		syncMeshData();
 	}
 
@@ -242,13 +302,16 @@ public:
 		allocatingBufferSizes.push_back(std::move(curveBufferInfo));
 		allocatingBufferSizes.push_back(std::move(bandBufferInfo));
 		allocatingBufferSizes.emplace_back(sizeof(SlugVertexUBO));
+		allocatingBufferSizes.emplace_back(sizeof(SlugData) * selectedFont->Slugs.size() * numberOfAltas);
+		allocatingBufferSizes.emplace_back(sizeof(glm::vec4) * maxCharLimit * numberOfAltas);
 	}
 
 	void _loadVertexIndexBuffers() override {
 		_loadAllocatingBuffers();
 		//vertexBuffer = builderCxt->monster->createGetVertexBuffer(sizeof(slugVertices.front()) * slugVertices.size(), slugVertices.data()).first;
-		std::tie(vertexBuffer, vertexStagingBuffer) = builderCxt->monster->createGetVertexBuffer(sizeof(vulkanUtils::SlugVertex) * mATLAS.size() * 4, nullptr, &vertexAllocation);
+		std::tie(vertexBuffer, vertexStagingBuffer) = builderCxt->monster->createGetVertexBuffer(sizeof(vulkanUtils::Vertex) * 4, nullptr, &vertexAllocation);
 		std::tie(indexBuffer,indexStagingBuffer) = builderCxt->monster->createGetIndexBuffer(std::vector<uint16_t>(4000), &indexAllocation); // 4 index for a single char, so 1000 char limit
+		syncIndexData();
 		
 	}
 
@@ -299,8 +362,8 @@ public:
 
 		for (size_t i = 0; i < mATLAS.size(); i++)
 		{
-			
-			auto shape = font->fontAtlas.getShape(slughorn::Key(mATLAS[i]));
+			char mChar = mATLAS[i];
+			auto shape = font->fontAtlas.getShape(slughorn::Key(mChar));
 
 			if (!shape.has_value())
 			{
@@ -308,14 +371,15 @@ public:
 				continue;
 			}
 
-			auto quad = shape->computeQuad(slughorn::Transform());
+			/*auto quad = shape->computeQuad(slughorn::Transform());
 
 			glm::mat4x4 positions = {
 				{quad.x0 + m_advance, 0, quad.y0,  1},
 				{quad.x1 + m_advance, 0, quad.y0,  1},
 				{quad.x1 + m_advance, 0,quad.y1,  1},
 				{quad.x0 + m_advance, 0,quad.y1,  1},
-			};
+			};*/
+			
 
 
 			auto emX0 = (float)shape->bearingX - EXPAND;
@@ -331,12 +395,14 @@ public:
 				{emX0, emY1 , 0 , 1}
 			};
 
+			font->advance = shape->advance;
+			
+			font->quad = shape->computeQuad(slughorn::Transform());
+
 			for (size_t vert = 0; vert < 4; vert++)
 			{
 				// SLUGHORN METHOD
-				vulkanUtils::SlugVertex slugVert = vulkanUtils::SlugVertex();
-
-				slugVert.emCoord = emCoords[vert];
+				SlugData slugVert = SlugData();
 
 				slugVert.band = {
 					shape->bandScaleX, shape->bandScaleY,
@@ -349,9 +415,11 @@ public:
 				};
 
 				// position
-				slugVert.pos = positions[vert];
+				//slugVert.pos = positions[vert];
 
 				slugVert.color = { 0.5f, 0.1f, 0.1f, 1.0f };
+
+				slugVert.emCoord = emCoords[vert];
 
 				font->Slugs.push_back(std::move(slugVert));
 
