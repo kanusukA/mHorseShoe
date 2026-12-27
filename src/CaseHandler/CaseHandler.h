@@ -56,7 +56,7 @@ public:
 
 	// MAIN SELECTED CASE
 	// TO SET THIS CASE ALWAYS USE THE LOAD CASE FUNCTION TO AVOID CREATING A CASE WITH INVALID SCENES.
-//	static std::unique_ptr<Case> selectedCase; 
+//	static std::unique_ptr<Case> selectedCase;
 
 
 	// DEPEDENT RESOURCE VECTOR
@@ -64,13 +64,13 @@ public:
 
 //	std::vector<std::unique_ptr<RenderMesh>>* meshVec = new std::vector<std::unique_ptr<RenderMesh>>();
 //	std::vector<std::unique_ptr<Material>>* materialVec = new std::vector<std::unique_ptr<Material>>();
-	
+
 
 	// CASE FUNCTIONS
 	CaseHandler(Monster* monster) : GDBuilderContext(ResourceHandler::GetInstance(), monster) {
 		//stuffHandler = std::make_unique<StuffHandler>(monster, kint);
 		//oScnManager = monster->oScnManager;
-		initSlugObject();
+		//initSlugObject();
 	};
 
 	// Used to start CaseHandler with a predefined case as the program starts
@@ -109,7 +109,7 @@ public:
 	void initSlugObject();
 
 	void attachSlugToCase(std::shared_ptr<Case> selCase);
-	
+
 
 /*	bool resourceExists(std::string resourceName);
 

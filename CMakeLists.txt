@@ -17,6 +17,13 @@ project ("mHorseShoee_C")
 message ("c build type ${CMAKE_CONFIGURATION_TYPES}")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+if (UNIX)
+  if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/out/debug")
+  else()
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/out/release")
+  endif()
+endif()
 
 
 
@@ -53,7 +60,7 @@ find_package(Vulkan REQUIRED)
 FetchContent_Declare(
 	glm
 	GIT_REPOSITORY https://github.com/g-truc/glm.git
-	GIT_TAG 0af55ccecd98d4e5a8d1fad7de25ba429d60e863 
+	GIT_TAG 0af55ccecd98d4e5a8d1fad7de25ba429d60e863
 )
 
 FetchContent_MakeAvailable(glm)
@@ -68,7 +75,7 @@ FetchContent_MakeAvailable(glm)
 #FetchContent_Declare(
 #  ogre
 #  GIT_REPOSITORY https://github.com/OGRECave/ogre.git
-#  GIT_TAG v14.5.2  
+#  GIT_TAG v14.5.2
 #)
 
 
@@ -88,8 +95,9 @@ FetchContent_Declare(
 	gltf
 	GIT_REPOSITORY https://github.com/spnda/fastgltf.git
 	GIT_TAG v0.9.0
-)
-
+      )
+set(KTX_FEATURE_TESTS OFF CACHE BOOL "" FORCE)
+set(KTX_FEATURE_TOOLS OFF CACHE BOOL "" FORCE)
 CPMADDPACKAGE(
 	NAME ktx
 	GIT_REPOSITORY "https://github.com/KhronosGroup/KTX-Software.git"
@@ -131,7 +139,7 @@ set(OGRE_INSTALL_TOOLS TRUE CACHE BOOL "" FORCE)
 #CPMADDPACKAGE(
 #	NAME ogre
 #	GIT_REPOSITORY "https://github.com/OGRECave/ogre"
-#	GIT_TAG "v14.5.2"	
+#	GIT_TAG "v14.5.2"
 #)
 
 
@@ -251,20 +259,20 @@ set(SOURCES
 	src/main.cpp
 )
 
-add_executable(mHorseShoee ${SOURCES}  "src/Camera.h" "src/Camera.cpp"  "src/monster/VulkanStats.h"  
-"src/monster/stb_image.h" "src/monster/MonsterVulkan.h" "src/monster/MonsterVulkan.cpp" "src/monster/MonsterSDL.cpp" 
-"src/monster/MonsterSDL.h" "src/vk_mem_alloc.h" "src/stb_image.h" "src/monster/MonsterImgui.h" "src/monster/MonsterImgui.cpp" 
-"src/feel/feel.cpp" "src/feel/feel.h" "src/feel/keys.h" "src/feel/movement.h" "src/monster/MonsterRapid.cpp" 
-"src/ResourceHandler/ResourceGltf.h" "src/ResourceHandler/ResourceGltf.cpp" "src/monster/VulkanUtils.h" 
-"src/monster/MonsterBuffer.h" "src/monster/MonsterBuffer.cpp" "src/monster/MonsterSlang.h" 
-"src/monster/MonsterSlang.cpp" "src/Gui/nGuiComponent/GuiVulkanUtils.h" "src/Gui/nGuiComponent/GuiVulkanUtils.cpp" 
-"src/Gui/nGuiComponent/GuiGenStats.h" "src/Gui/nGuiComponent/GuiGenStats.cpp" "src/Gui/nGuiComponent/GuiAddStuff.h" 
-"src/Gui/nGuiComponent/GuiAddStuff.cpp" "src/Gui/nGuiComponent/GuiObjectViewer.h" "src/Gui/nGuiComponent/GuiObjectViewer.cpp" 
+add_executable(mHorseShoee ${SOURCES}  "src/Camera.h" "src/Camera.cpp"  "src/monster/VulkanStats.h"
+"src/monster/stb_image.h" "src/monster/MonsterVulkan.h" "src/monster/MonsterVulkan.cpp" "src/monster/MonsterSDL.cpp"
+"src/monster/MonsterSDL.h" "src/vk_mem_alloc.h" "src/stb_image.h" "src/monster/MonsterImgui.h" "src/monster/MonsterImgui.cpp"
+"src/feel/Feel.cpp" "src/feel/Feel.h" "src/feel/Keys.h" "src/feel/movement.h" "src/monster/MonsterRapid.cpp"
+"src/ResourceHandler/ResourceGltf.h" "src/ResourceHandler/ResourceGltf.cpp" "src/monster/VulkanUtils.h"
+"src/monster/MonsterBuffer.h" "src/monster/MonsterBuffer.cpp" "src/monster/MonsterSlang.h"
+"src/monster/MonsterSlang.cpp" "src/Gui/nGuiComponent/GuiVulkanUtils.h" "src/Gui/nGuiComponent/GuiVulkanUtils.cpp"
+"src/Gui/nGuiComponent/GuiGenStats.h" "src/Gui/nGuiComponent/GuiGenStats.cpp" "src/Gui/nGuiComponent/GuiAddStuff.h"
+"src/Gui/nGuiComponent/GuiAddStuff.cpp" "src/Gui/nGuiComponent/GuiObjectViewer.h" "src/Gui/nGuiComponent/GuiObjectViewer.cpp"
 "src/Stuffs/Custom/SlugMesh.h" "src/Stuffs/Custom/SlugMesh.cpp" "src/Stuffs/Custom/CustomMeshInc.h" "src/Stuffs/Custom/SlugShader.h" "src/Gui/nGuiComponent/GuiSlugViewer.h" "src/Gui/nGuiComponent/GuiSlugViewer.cpp")
 
 # target_compile_features(mHorseShoee PUBLIC cxx_std_20)
 
-#target_compile_definitions(mHorseShoee PUBLIC 
+#target_compile_definitions(mHorseShoee PUBLIC
 #	VULKAN_HPP_DISPATCH_LOCADER_DYNAMIC=1
 #	VULKAN_HPP_NO_STRUCT_CONSTRUCTORS=1
 #)
@@ -311,7 +319,12 @@ target_link_libraries(mHorseShoee PRIVATE ktx)
 #target_link_libraries(mHorseShoee PRIVATE Plugin_OctreeSceneManager)
 target_link_libraries(mHorseShoee PRIVATE yaml-cpp)
 target_link_libraries(mHorseShoee PRIVATE SDL3::SDL3)
-target_link_libraries(mHorseShoee PRIVATE "${CMAKE_SOURCE_DIR}/src/slughorn/libs/freetype.lib")
+if(WIN32) # the freetype.lib for windows is different from that for linux
+  target_link_libraries(mHorseShoee PRIVATE "${CMAKE_SOURCE_DIR}/src/slughorn/libs/freetype.lib")
+else()
+  find_package(Freetype REQUIRED)
+  target_link_libraries(mHorseShoee PRIVATE Freetype::Freetype)
+endif()
 #target_link_libraries(mHorseShoee PRIVATE Codec_FreeImage)
 #target_link_libraries(mHorseShoee PRIVATE Plugin_DotScene)
 #target_link_libraries(mHorseShoee PRIVATE Plugin_GLSLangProgramManager)
@@ -324,20 +337,14 @@ if(WIN32)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             $<TARGET_RUNTIME_DLLS:mHorseShoee>
 			#"${ogre_BINARY_DIR}/bin/release/plugins.cfg" COPY THE PLUGIN AND RESOURCE FILES MANUALLY AS THEY GET OVERWRITTEN ON EVERY RUN.
-			#"${ogre_BINARY_DIR}/bin/release/resources.cfg"
+c			#"${ogre_BINARY_DIR}/bin/release/resources.cfg"
 			$<TARGET_FILE_DIR:mHorseShoee>
         COMMAND_EXPAND_LISTS
     )
 endif()
-
-
+file(COPY_FILE "${CMAKE_BINARY_DIR}/compile_commands.json"
+  "${CMAKE_SOURCE_DIR}/compile_commands.json"
+  ONLY_IF_DIFFERENT)
+message(${CMAKE_BINARY_DIR})
+message(${CMAKE_SOURCE_DIR})
 # Include sub-projects.
-
-
-
-
-
-
-
-
-

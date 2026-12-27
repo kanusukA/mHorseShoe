@@ -21,12 +21,12 @@ public:
 	std::vector<fastgltf::Asset> assets = std::vector<fastgltf::Asset>();
 
 	fastgltf::Parser parser{};
-	
+
 	fastgltf::Asset* loadGltfFile(std::filesystem::path& path);
 
 	fastgltf::Asset parseGltfFile(std::filesystem::path& path);
 
 	std::vector<MeshData> generateMesh(fastgltf::Asset& asset);
-	
+
 
 };

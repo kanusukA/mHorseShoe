@@ -1,4 +1,4 @@
-#include <feel/feel.h>
+#include <feel/Feel.h>
 
 
 Feel* Feel::pinstance_{ nullptr };
@@ -24,7 +24,7 @@ void Feel::setupDefaultKeys() {
 	mappedKeys.upKey = setKey(SDLK_W, MKEY_UP ,{ mappedKeys.lCtrl });
 	mappedKeys.downKey = setKey(SDLK_S, MKEY_DOWN, { mappedKeys.lShift });
 
-	mappedKeys.leftKey = setKey(SDLK_A, MKEY_LEFT); 
+	mappedKeys.leftKey = setKey(SDLK_A, MKEY_LEFT);
 	mappedKeys.rightKey = setKey(SDLK_D, MKEY_RIGHT);
 
 	mappedKeys.windowGrab = setKey(SDLK_G, MKEY_WINDOW_GRAB);
@@ -68,8 +68,8 @@ glm::vec3 Feel::getCameraKeyInput(bool guiCaptured)
 	{
 		updatePos.x = -1.0f;
 	}
-	
-	
+
+
 	if (mappedKeys.rightKey->pressed)
 	{
 		updatePos.z = 1.0f;

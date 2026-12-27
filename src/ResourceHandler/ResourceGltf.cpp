@@ -8,15 +8,15 @@ fastgltf::Asset* ResourceGltf::loadGltfFile(std::filesystem::path& path)
 
 fastgltf::Asset ResourceGltf::parseGltfFile(std::filesystem::path& path)
 {
-	
+
 	 auto data = fastgltf::GltfDataBuffer::FromPath(path);
 
 	if (data.error() != fastgltf::Error::None)
-	{
-		throw std::runtime_error("ERROR GETTING FILE DATA");
+        {
+	  throw std::runtime_error(std::string("ERROR GETTING FILE DATA" + std::to_string(uint64_t(data.error())))+ " Path : " + path.string());
 	}
 
-	
+
 	auto loadedGltf = parser.loadGltfBinary(data.get(), path.parent_path());
 
 	if (loadedGltf.error() != fastgltf::Error::None)
@@ -26,7 +26,7 @@ fastgltf::Asset ResourceGltf::parseGltfFile(std::filesystem::path& path)
 
 
 	return std::move(loadedGltf.get());
-	
+
 }
 
 
@@ -38,13 +38,13 @@ std::vector<MeshData> ResourceGltf::generateMesh(fastgltf::Asset& asset)
 	int32_t meshIndex = 0;
 	for (const auto& mesh: asset.meshes)
 	{
-		
+
 		for (auto&& prim : mesh.primitives)
 		{
 			// indices
 			auto& accessor = asset.accessors[prim.indicesAccessor.value()];
 			meshData.at(meshIndex).indices.resize(accessor.count);
-	
+
 			size_t idx = 0;
 			fastgltf::iterateAccessor<std::uint16_t>(asset, accessor, [&](std::uint16_t index) {
 				meshData.at(meshIndex).indices[idx++] = index;
@@ -69,13 +69,13 @@ std::vector<MeshData> ResourceGltf::generateMesh(fastgltf::Asset& asset)
 			// uv
 			auto uv = prim.findAttribute("TEXCOORD_0");
 			if (uv != prim.attributes.end()) {
-				
+
 				fastgltf::iterateAccessorWithIndex<glm::vec2>(asset, asset.accessors[(*uv).accessorIndex],
 					[&](glm::vec2 v, size_t index) {
 						meshData.at(meshIndex).vertices[index].texCoord = v;
 					});
 			}
-			
+
 
 		}
 		meshIndex++;

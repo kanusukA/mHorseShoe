@@ -1,4 +1,4 @@
-#include <feel/keys.h>
+#include <feel/Keys.h>
 
 #include <glm/glm.hpp>
 
@@ -6,7 +6,7 @@
 
 //ADDING NEW KEYS
 
-// OVERRIDE OR CREATE A MAPPEDKEY under Keys struct in keys.h 
+// OVERRIDE OR CREATE A MAPPEDKEY under Keys struct in keys.h
 // also define a keyCode for that perticular key.
 // in the setupDefaultKeys() add the key to the list using the setKey function
 // additionally you can enable loacking to only hit once per hit per LOOP (as sdl runs on a seperate loop that can be inconsistent with the engines loop)
@@ -30,7 +30,7 @@ class Feel {
 	std::vector<FeelEvent*> events = {};
 
 	std::vector<FeelPollEventExtension*> extensions = {};
-	
+
 	static Feel* pinstance_;
 	static std::mutex mutex_;
 protected:
@@ -71,7 +71,7 @@ public:
 	void updateFeel() {
 
 		this->flush(); // reset all locking keys
-		
+
 		mouse.resetValues();
 
 		SDL_Event event;
@@ -84,7 +84,7 @@ public:
 			}
 
 			mouse.updateMousePos(event);
-			
+
 
 			for (auto& key : keys)
 			{
@@ -101,7 +101,7 @@ public:
 				evt->checkEvent(event);
 			}
 		}
-		
+
 	}
 
 	void flush() {

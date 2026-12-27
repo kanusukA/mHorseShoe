@@ -2,8 +2,11 @@
 
 #include <Gui/GuiComponents/ToastComponent.h>
 
-
+#ifdef _WIN32
 #include<Windows.h>
+#endif
+
+#include <algorithm> // For GCC
 
 #include <iostream>
 #include <fstream>

@@ -69,7 +69,7 @@ class ViewComponent {
 private:
 	ViewComponent();
 
-	
+
 
 protected:
 
@@ -80,7 +80,7 @@ protected:
 	const char* name = "";
 
 	mFontSet* fonts = nullptr;
-	
+
 public:
 
 	//GUIFRAMEWORK IS ALWAYS NULL UNTIL SETFRAMEWORK()!
@@ -120,7 +120,7 @@ public:
 		return oss.str().c_str();
 	}
 
-	
+
 
 	// HELPING WIDGETS
 	void ImVariableText(const char* text,mFontType type) {
@@ -167,7 +167,7 @@ public:
 		default:
 			ImGui::Text(text);
 		}
-		
+
 		/*if(titleFont)
 		{
 			ImGui::PushFont(titleFont);
@@ -177,7 +177,7 @@ public:
 		else {
 			ImGui::Text(text);
 		}*/
-		
+
 	}
 
 	int ResourceSelector(std::vector<std::filesystem::path>* paths, const std::string label, int selectedIndex) {
@@ -233,11 +233,14 @@ public:
 //};
 
 
-// USED TO HANDLE FILE DIALOG 
-struct ComInit
-{
+// USED TO HANDLE FILE DIALOG
+struct ComInit {
+
+#ifdef _WIN32
 	ComInit() { CoInitialize(nullptr); }
-	~ComInit() { CoUninitialize(); }
+  ~ComInit() { CoUninitialize(); }
+#endif
+
 };
 
 
@@ -250,13 +253,13 @@ class GDSource {
 private:
 	GDSource() {};
 
-	
+
 protected:
 	//CaseHandler* scnHandler = nullptr;
 	ResourceHandler* resourceHandler = nullptr;
 	CaseHandler* caseHandler = nullptr;
-	
-	
+
+
 	/*RSUS* shaderHandler = nullptr;
 	GDSystem* system = nullptr;*/
 
@@ -272,7 +275,7 @@ public:
 	MonsterImgui* mVulkan = nullptr;
 
 	GDSource(
-		//CaseHandler* casehan,  
+		//CaseHandler* casehan,
 		ResourceHandler* resourceHan,
 		CaseHandler* caseHan
 		//RSUS* rsus,GDSystem* system_p
@@ -287,7 +290,7 @@ public:
 
 		//loadFonts();
 		loadFileSelectionDialog();
-		
+
 
 	};
 
@@ -330,7 +333,7 @@ public:
 		fileDialog->SetFolder(psi);
 #endif // _WIN32
 
-		
+
 	}
 
 	std::string openFolderSelectionDialog() {
@@ -429,7 +432,7 @@ public:
 		materialDpVec = gdSource->getResourceHandler()->getMaterialsLoaded();
 		shaderDpVec = gdSource->getResourceHandler()->getShadersLoaded();
 		textureDpVec = gdSource->getResourceHandler()->getTexturesLoaded();*/
-		
+
 		refreshImageTextures();
 
 		//caseVec = gdSource->getCaseHandler()->caseVec;
@@ -515,8 +518,8 @@ protected:
 
 	};
 
-	
-	
+
+
 
 public:
 	std::shared_ptr<SCases> mCases;
@@ -535,9 +538,9 @@ public:
 	}
 
 	// GUI FUNCTIONS
-	
 
-	// CONVERTING OGRE::VECTORS TO FLOAT* 
+
+	// CONVERTING OGRE::VECTORS TO FLOAT*
 	//float* convertOgreVec2(Ogre::Vector2 vec2_p) {
 	//	float float2[2] = {vec2_p[0],vec2_p[1]};
 	//	return float2;
@@ -589,7 +592,7 @@ public:
 
 	}
 
-		
+
 
 };
 
@@ -656,7 +659,3 @@ public:
 };
 
 #endif // !MEDIATOR
-
-
-
-

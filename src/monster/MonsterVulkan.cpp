@@ -1,6 +1,5 @@
-
-
 #include "MonsterVulkan.h"
+#include "Gui/GuiComponents/ToastComponent.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -9,6 +8,7 @@
 
 #include <algorithm>
 #include <limits.h>
+#include <string>
 
 #if defined (_WIN32)
 	#define VK_USE_PLATFORM_WIN32_KHR
@@ -194,7 +194,7 @@ void MonsterVulkan::createVulkanInstance() {
 		throw std::runtime_error("SDL FAILED TO PROVIDE EXTENSION DETAILS TO VULKAN");
 	}
 
-	
+
 
 	int count_extensions = extensionCount + 1;
 	const char** extensions = static_cast<const char**>(SDL_malloc(count_extensions * sizeof(const char*)));
@@ -492,7 +492,7 @@ void MonsterVulkan::createSwapchain() {
 
 	// Surface format
 
-	// vulkan recommands for BGRA 8bit 
+	// vulkan recommands for BGRA 8bit
 	// if that is not found the next best is taken
 
 	const auto formatIt = std::ranges::find_if(
@@ -509,7 +509,7 @@ void MonsterVulkan::createSwapchain() {
 	// - eMailBox - also known as 'triple buffer, replaces item in queue if it's full. Is more energy demanding.
 
 	// eFifo is always present.
-	assert(std::ranges::any_of(availablePresentModes, [](auto presentMode == ) {return vk::PresentModeKHR::eFifo; }));
+	assert(std::ranges::any_of(availablePresentModes, [](auto presentMode) { return presentMode == vk::PresentModeKHR::eFifo; }));
 	vk::PresentModeKHR presentMode = std::ranges::any_of(availablePresentModes, [](const vk::PresentModeKHR value) {return vk::PresentModeKHR::eMailbox == value; }) ?
 		vk::PresentModeKHR::eMailbox :
 		vk::PresentModeKHR::eFifo;
@@ -522,7 +522,7 @@ void MonsterVulkan::createSwapchain() {
 
 	int width = windowWidth;
 	int height = windowHeight;
-	
+
 
 
 	vkMonsterStats.swapChainExtent = vk::Extent2D(
@@ -562,8 +562,8 @@ void MonsterVulkan::createSwapchain() {
 }
 
 void MonsterVulkan::createImageView() {
-
-	assert(vkMonsterStats.swapChainImages.empty());
+  ToastComponent::GetInstance()->addMessage("swapChain size : " + std::to_string(vkMonsterStats.swapChainImages.size()));
+	assert(!vkMonsterStats.swapChainImages.empty());
 
 	vkMonsterStats.swapChainImageViews.reserve(vkMonsterStats.swapChainImages.size());
 	for (const auto& image : vkMonsterStats.swapChainImages)
@@ -591,9 +591,9 @@ vk::raii::ImageView MonsterVulkan::createImageView(vk::Image const& image, vk::F
 
 MonsterTexture MonsterVulkan::createRawTexture(uint32_t width,uint32_t height,vk::Format format,vk::ImageUsageFlagBits usage, vk::ImageAspectFlags flags)
 {
-	
+
 	MonsterTexture texture = MonsterTexture();
-	
+
 	std::tie(texture.textureImage,texture.textureAlloc) =
 		createImage(width, height, format, vk::ImageTiling::eLinear, usage,VmaAllocationCreateFlagBits::VMA_ALLOCATION_CREATE_MAPPED_BIT ,VmaMemoryUsage::VMA_MEMORY_USAGE_AUTO);
 	texture.textureImageView = createImageView(*texture.textureImage, format, flags);
@@ -601,7 +601,7 @@ MonsterTexture MonsterVulkan::createRawTexture(uint32_t width,uint32_t height,vk
 	{
 		createTextureSampler(&texture.textureSampler);
 	}
-	
+
 
 	return texture;
 
@@ -653,9 +653,9 @@ void MonsterVulkan::createDescriptorSetLayout(const std::vector<vk::DescriptorSe
 	vk::DescriptorSetLayoutCreateInfo layoutInfo{
 		.bindingCount = static_cast<uint32_t>(bindings.size()),
 		.pBindings = bindings.data(),
-		
+
 	};
-	
+
 	*descriptorLayout = std::move(vk::raii::DescriptorSetLayout(vkMonsterStats.device, layoutInfo));
 
 }
@@ -700,7 +700,7 @@ vk::raii::Pipeline MonsterVulkan::createGraphicsPipeline(
 	vk::PolygonMode polygonMode ,
 	vk::CullModeFlags cullingModes ,
 	vk::FrontFace frontFace ,
-	float lineWidth 
+	float lineWidth
 ) {
 
 	/*std::vector<char> shaderCode = std::vector<char>();
@@ -824,13 +824,13 @@ vk::raii::Pipeline MonsterVulkan::createGraphicsPipeline(
 }
 
 std::pair<vk::raii::Pipeline, vk::raii::PipelineLayout> MonsterVulkan::createGraphicsPipeline(
-	const vk::ShaderModule& vertShaderModule, 
-	const vk::ShaderModule& fragShaderModule, 
+	const vk::ShaderModule& vertShaderModule,
+	const vk::ShaderModule& fragShaderModule,
 	vulkanUtils::Vertex& vertex,
-	const vk::raii::DescriptorSetLayout& setLayout, 
+	const vk::raii::DescriptorSetLayout& setLayout,
 	const uint32_t& pushConstantSize,
-	vk::PolygonMode polygonMode, 
-	vk::CullModeFlags cullingModes, 
+	vk::PolygonMode polygonMode,
+	vk::CullModeFlags cullingModes,
 	vk::FrontFace frontFace,
 	bool colorBlending,
 	float lineWidth
@@ -856,7 +856,7 @@ std::pair<vk::raii::Pipeline, vk::raii::PipelineLayout> MonsterVulkan::createGra
 
 	ToastComponent::GetInstance()->addMessage("BINDINGS : " + std::to_string(vertex.getBindingDescription().stride));
 	ToastComponent::GetInstance()->addMessage("ATTER : " + std::to_string(vertex.getAttributeDescriptions().size()));
-	
+
 	// vertex input
 	auto bindingDescription = vertex.getBindingDescription();
 	auto attributeDescription = vertex.getAttributeDescriptions();
@@ -902,7 +902,7 @@ std::pair<vk::raii::Pipeline, vk::raii::PipelineLayout> MonsterVulkan::createGra
 		.dstAlphaBlendFactor = vk::BlendFactor::eZero,
 		.alphaBlendOp = vk::BlendOp::eAdd,
 		.colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG | vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA,
-		
+
 	};
 
 
@@ -920,7 +920,7 @@ std::pair<vk::raii::Pipeline, vk::raii::PipelineLayout> MonsterVulkan::createGra
 	};
 	vk::PushConstantRange pushConstantRange;
 	if (pushConstantSize > uint32_t(0)) {
-		
+
 		pushConstantRange
 			.setStageFlags(vk::ShaderStageFlagBits::eFragment)
 			.setOffset(0)
@@ -964,7 +964,7 @@ std::pair<vk::raii::Pipeline, vk::raii::PipelineLayout> MonsterVulkan::createGra
 
 
 	vk::raii::Pipeline pipeline = vk::raii::Pipeline(vkMonsterStats.device, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>());
-	
+
 	return std::pair(std::move(pipeline),std::move(pipelineLayout));
 }
 
@@ -1104,7 +1104,7 @@ void MonsterVulkan::createTextureImage(const std::filesystem::path& path, vk::ra
 	}
 
 	_createTextureImage(texWidth, texHeight, vkMonsterStats.swapChainSurfaceFormat.format, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageUsageFlagBits::eSampled, imageSize, pixels, image);
-	
+
 
 	stbi_image_free(pixels);
 }
@@ -1116,7 +1116,7 @@ void MonsterVulkan::_createTextureImage(
 	const vk::ImageLayout layout,
 	const vk::ImageUsageFlagBits usage,
 	const vk::DeviceSize size,
-	const void* data_p, 
+	const void* data_p,
 	vk::raii::Image* image
 )
 {
@@ -1299,7 +1299,7 @@ void MonsterVulkan::recordCommandBuffer(uint32_t imageIndex, ImDrawData* drawDat
 	transition_image_layout(
 		vkMonsterStats.swapChainImages[imageIndex],
 		vk::ImageLayout::eUndefined, // Image can be in any layout in input
-		vk::ImageLayout::eColorAttachmentOptimal, // must be converted into a color attachment 
+		vk::ImageLayout::eColorAttachmentOptimal, // must be converted into a color attachment
 		{}, // No read/write is required prior to this step
 		vk::AccessFlagBits2::eColorAttachmentWrite, // must be in color Write before continuing
 		vk::PipelineStageFlagBits2::eColorAttachmentOutput, // must be in Color ouput mode
@@ -1350,7 +1350,7 @@ void MonsterVulkan::recordCommandBuffer(uint32_t imageIndex, ImDrawData* drawDat
 	//transition_image_layout(
 	//	vkMonsterStats.swapChainImages[imageIndex],
 	//	vk::ImageLayout::eUndefined, // Image can be in any layout in input
-	//	vk::ImageLayout::eColorAttachmentOptimal, // must be converted into a color attachment 
+	//	vk::ImageLayout::eColorAttachmentOptimal, // must be converted into a color attachment
 	//	{}, // No read/write is required prior to this step
 	//	vk::AccessFlagBits2::eColorAttachmentWrite, // must be in color Write before continuing
 	//	vk::PipelineStageFlagBits2::eColorAttachmentOutput, // must be in Color ouput mode
@@ -1363,7 +1363,7 @@ void MonsterVulkan::recordCommandBuffer(uint32_t imageIndex, ImDrawData* drawDat
 	vkMonsterStats.commandBuffers[vkMonsterStats.frameIndex].beginRendering(renderingInfo);
 
 	// ORDER INCOMING MESHES BY THE PIPELINE THEY USE
-	
+
 
 	int32_t instance = 1;
 	for (auto& passObj: renderMeshes)
@@ -1389,11 +1389,11 @@ void MonsterVulkan::recordCommandBuffer(uint32_t imageIndex, ImDrawData* drawDat
 				passObj->getPushConst()
 			);
 		}
-		
+
 
 		vkMonsterStats.commandBuffers[vkMonsterStats.frameIndex].bindVertexBuffers(0, *vkMemAlloc.vertexBuffer[passObj->vertexBufferIndex], { 0 });
 		vkMonsterStats.commandBuffers[vkMonsterStats.frameIndex].bindIndexBuffer(*vkMemAlloc.indexBuffer[passObj->indexBufferIndex], 0, vk::IndexType::eUint16);
-		
+
 		vkMonsterStats.commandBuffers[vkMonsterStats.frameIndex].drawIndexed(passObj->indices.size(), instance, 0, 0, 1);
 		instance++;*/
 
@@ -1531,7 +1531,7 @@ void MonsterVulkan::createDescriptorPool()
 		.flags = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
 		.poolSizeCount = static_cast<uint32_t>(poolSize.size()),
 		.pPoolSizes = poolSize.data(),
-		
+
 	};
 
 	for (const auto& pool : poolSize)
@@ -1569,7 +1569,7 @@ void MonsterVulkan::createDescriptorSets()
 			.sampler = vkTextures.textureSampler,
 			.imageView = vkTextures.textureImageView,
 			.imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal,
-			
+
 		};
 
 		/*
@@ -1635,7 +1635,7 @@ uint32_t MonsterVulkan::createDescriptorSets(uint32_t descriptorSetLayout)
 
 	// Allocate Descriptor sets
 	vkDescriptors.descriptorSets.push_back(std::move(vkMonsterStats.device.allocateDescriptorSets(allocInfo)));
-	
+
 	return vkDescriptors.descriptorSets.size() - 1;
 
 }
@@ -1660,7 +1660,7 @@ std::pair<vk::raii::Image, VmaAllocation> MonsterVulkan::createImage(uint32_t wi
 		.tiling = tiling,
 		.usage = usage,
 		.sharingMode = vk::SharingMode::eExclusive,
-		
+
 	};
 
 	VmaAllocationCreateInfo allocInfo{
@@ -1673,7 +1673,7 @@ std::pair<vk::raii::Image, VmaAllocation> MonsterVulkan::createImage(uint32_t wi
 
 	VkImage vkImage;
 
-	
+
 
 	vmaCreateImage(vkMemAlloc.vmaAllocator, imageInfo, &allocInfo, &vkImage, &allocation, nullptr);
 
@@ -1718,7 +1718,7 @@ void MonsterVulkan::updateUniformBuffer(uint32_t currentImage, void* bufferMappe
 
 	//ubo.model = glm::transpose(glm::rotate(glm::mat4(1.0f), 1 * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f)));
 
-	
+
 
 	ubo.model = glm::rotate(glm::mat4(1.0f), 1 * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
 
@@ -1792,7 +1792,7 @@ void MonsterVulkan::loadMeshToVulkan(uint32_t meshIndex)
 		throw std::runtime_error("ERROR IN VERTEX AND INDEX BUFFER CREATION!!!");
 	}
 
-	
+
 
 }
 
@@ -1824,7 +1824,7 @@ void MonsterVulkan::loadMeshShaders(uint32_t shaderIndex,uint32_t meshIndex)
 
 	loadMeshShader(meshIndex);
 
-	
+
 }
 
 void MonsterVulkan::loadMeshShader(uint32_t meshIndex)
@@ -1845,7 +1845,7 @@ void MonsterVulkan::loadMeshShader(uint32_t meshIndex)
 				bufferVec.push_back(std::move(buffer));
 			}
 			allocatedBuffers.push_back(std::move(bufferVec));
-			
+
 		}
 		importedMeshes[meshIndex]->allocateBufferInfo(allocatedBuffers);
 
@@ -1925,7 +1925,7 @@ void MonsterVulkan::loadMeshShader(uint32_t meshIndex)
 		shader->monsterPipe.descriptorPipeLayout) = createGraphicsPipeline(
 			shader->vertexShader,
 			shader->fragmentShader,
-			vertex, 
+			vertex,
 			shader->monsterPipe.descriptorSetLayout,
 			importedMeshes[meshIndex]->pushConstSize,
 			shader->mode,
@@ -1939,7 +1939,7 @@ void MonsterVulkan::loadMeshShader(uint32_t meshIndex)
 	shader->shaderLoaded = true;
 	if (!importedMeshes[meshIndex]->vertices.empty() && !importedMeshes[meshIndex]->indices.empty())
 	{
-		importedMeshes[meshIndex]->isMeshVkLoaded = true; 
+		importedMeshes[meshIndex]->isMeshVkLoaded = true;
 	}
 
 	//set Color
@@ -1959,7 +1959,7 @@ void MonsterVulkan::vkLoadShader(ShaderResource* shaderResource, std::vector<vk:
 
 	//shader->descriptorSets = createDescriptorSets(shader->descriptorSetLayout);
 	createDescriptorSets(shaderResource->shaderPipes.descriptorSetLayout, descriptorSets);
-	
+
 	std::tie(shaderResource->shaderPipes.graphicsPipeline,
 		shaderResource->shaderPipes.descriptorPipeLayout) = createGraphicsPipeline(
 			shaderResource->vertexShader,
@@ -2101,15 +2101,6 @@ void MonsterVulkan::loadMeshToPassObject()
 	//			}
 	//		}
 	//	}
-	//	
+	//
 	//}
 }
-
-
-
-
-
-
-
-
-

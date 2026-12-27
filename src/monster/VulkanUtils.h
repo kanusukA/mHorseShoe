@@ -1,10 +1,9 @@
 #pragma once
-
 #ifndef VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 	#define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #endif // !VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 
-
+#include <algorithm> // for GCC
 
 #include <vulkan/vulkan.hpp>
 #include "vulkan/vulkan_core.h"
@@ -50,8 +49,8 @@ struct PushConstObject {
 };
 
 struct SkyBufferObject {
-	
-	
+
+
 	/*float time;
 	alignas(16)
 	float windSpeed;
@@ -88,7 +87,7 @@ struct SkyBufferObject {
 	glm::vec4 middleColor = glm::vec4(0.039f,0.003f,0.237f,1.0f);
 	glm::vec4 coreColor = glm::vec4(0.0f,0.0f,0.055f,1.0f);
 	glm::vec4 farFogColor = glm::vec4(0.0f);
-	
+
 
 };
 
@@ -147,7 +146,7 @@ namespace vulkanUtils {
 			texCoord = texCoord_p;
 		}
 
-		
+
 
 		virtual vk::VertexInputBindingDescription const getBindingDescription() {
 			return { .binding = 0, .stride = sizeof(Vertex), .inputRate = vk::VertexInputRate::eVertex };
@@ -169,13 +168,13 @@ namespace vulkanUtils {
 		glm::vec4 emCoord;
 		glm::vec4 band; // bandScaleX, bandScaleY | bandOffsetX, bandOffsetY
 		glm::vec4 color;
-		
 
-		const vk::VertexInputBindingDescription const getBindingDescription() override {
+
+		const vk::VertexInputBindingDescription  getBindingDescription() override {
 			return { .binding = 0, .stride = sizeof(SlugVertex), .inputRate = vk::VertexInputRate::eVertex };
 		}
 
-		const std::vector<vk::VertexInputAttributeDescription> const getAttributeDescriptions() override {
+		const std::vector<vk::VertexInputAttributeDescription>  getAttributeDescriptions() override {
 			return { {
 				{.location = 0, .binding = 0, .format = vk::Format::eR32G32B32A32Sfloat, .offset = offsetof(SlugVertex, pos)},
 				{.location = 1, .binding = 0, .format = vk::Format::eR32G32B32A32Sfloat, .offset = offsetof(SlugVertex, tex)},
@@ -214,7 +213,7 @@ namespace vulkanUtils {
 					.offset = vk::DeviceSize(0),
 					.range = fragBufSize
 				};
-				
+
 
 				descriptorWrites.push_back({
 					.dstSet = sets[i],
@@ -236,7 +235,7 @@ namespace vulkanUtils {
 					}
 				);
 
-				
+
 
 				std::vector<vk::DescriptorImageInfo> images{};
 
@@ -269,7 +268,7 @@ namespace vulkanUtils {
 
 					texIndex += 1;
 				}
-				
+
 				device->updateDescriptorSets(descriptorWrites, {});
 
 			}
@@ -327,7 +326,7 @@ namespace vulkanUtils {
 			}
 
 			return binds;
-			
+
 		}
 
 

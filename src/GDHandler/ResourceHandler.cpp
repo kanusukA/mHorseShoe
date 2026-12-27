@@ -24,7 +24,7 @@ ResourceHandler::ResourceHandler()
 
 	// SETUP MASTER RESOURCE VECTOR
 	this->setMasterLoadPaths();
-	
+
 	this->ini.SetUnicode();
 	this->initResourceSaver(&ini, this->SourceDir.string() + DATA_DIRECTORY);
 
@@ -37,7 +37,7 @@ std::filesystem::path ResourceHandler::find(std::string fileName, std::string lo
 	if (location.empty()) {
 		throw ResourceHandlerInvalidRequest();
 	}
-	
+
 	try {
 		for (const auto& entry : fs::directory_iterator(location)) {
 
@@ -50,13 +50,13 @@ std::filesystem::path ResourceHandler::find(std::string fileName, std::string lo
 	catch (const std::exception& e) {
 		throw ResourceHandlerFileNotFound();
 	}
-		
+
 }
 
 
 ResourceHandler* ResourceHandler::GetInstance() {
 
-	// locks storage 
+	// locks storage
 	std::lock_guard<std::mutex> lock(mutex_);
 	if (pinstance_ == nullptr) {
 		pinstance_ = new ResourceHandler();
@@ -77,7 +77,7 @@ void ResourceHandler::saveLoadPaths() {
 
 void ResourceHandler::setMasterLoadPaths()
 {
-	
+
 
 	masterResourceVector->clear();
 	for (size_t i = 0; i < ResourceGroup::ResourceMasterGroups.size(); i++)
@@ -95,7 +95,7 @@ void ResourceHandler::setMasterLoadPaths()
 
 	for (size_t i = 0; i < loadPaths->size(); i++)
 	{
-		
+
 		for (size_t j = 0; j < masterResourceVector->size(); j++)
 		{
 			if (loadPaths->at(i).masterGroupName == masterResourceVector->at(j)->GroupName)
@@ -127,7 +127,7 @@ void ResourceHandler::syncMasterLoadPaths()
 			{
 				for (size_t extIndex = 0; extIndex < loadPaths->at(masterResourceVector->at(i)->loadPathIndex).extensions->size(); extIndex++)
 				{
-					fetchPathContents(loadPaths->at(masterResourceVector->at(i)->loadPathIndex).paths->at(pathsIndex), 
+					fetchPathContents(loadPaths->at(masterResourceVector->at(i)->loadPathIndex).paths->at(pathsIndex),
 						loadPaths->at(masterResourceVector->at(i)->loadPathIndex).extensions->at(extIndex), masterResourceVector->at(i)->ResourcePaths,true);
 				}
 			}
@@ -212,7 +212,7 @@ CaseResource ResourceHandler::readCaseFile(std::filesystem::path& filepath)
 
 	throw std::runtime_error("FILE DOES NOT EXISTS");
 
-	
+
 }
 
 SceneResource ResourceHandler::readSceneNode(YAML::Node& node)
@@ -231,7 +231,7 @@ SceneResource ResourceHandler::readSceneNode(YAML::Node& node)
 			sceneResource._scenes.push_back(std::move(scnRes));
 
 		}
-		
+
 	}
 	// has objects
 	if (node[SCENE_OBJECTS_KEY].IsSequence())
@@ -299,7 +299,7 @@ ShaderResource* ResourceHandler::readShaderNode(YAML::Node& node)
 	}
 
 	return new ShaderResource(this, shaderName, ShaderType::Fragment, std::filesystem::path(vertPath), std::filesystem::path(fragPath));
-	
+
 }
 
 std::vector<std::filesystem::path>* ResourceHandler::fetchResourceGroupVecByIndex(int masterIndex)
@@ -313,7 +313,7 @@ std::vector<std::filesystem::path>* ResourceHandler::fetchResourceGroupVecByInde
 
 std::filesystem::path ResourceHandler::getSourceDir()
 {
-	
+#ifdef _WIN32
 	WCHAR path[MAX_PATH];
 
 	GetModuleFileNameW(NULL, path, MAX_PATH);
@@ -322,16 +322,9 @@ std::filesystem::path ResourceHandler::getSourceDir()
 	char DefChar = ' ';
 	WideCharToMultiByte(CP_ACP, 0, path, -1, strPath, MAX_PATH, &DefChar, NULL);
 	std::filesystem::path srcPath = strPath;
-	
+
 	return srcPath.remove_filename();
-
+#else
+        return std::filesystem::read_symlink("/proc/self/exe").parent_path();
+#endif
 }
-
-
-
-
-
-
-
-
-

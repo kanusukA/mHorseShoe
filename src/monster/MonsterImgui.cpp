@@ -24,17 +24,21 @@ void MonsterImgui::InitMonsterImgui()
 
 	};
 
-	ImGui_ImplVulkan_InitInfo init_info = {
-		.ApiVersion = VK_API_VERSION_1_3,
-		.Instance = *vkMonsterStats.vkInstance,
-		.PhysicalDevice = *vkMonsterStats.gpuDevice,
-		.Device = *vkMonsterStats.device,
-		.QueueFamily = vkMonsterStats.queueIndex,
-		.Queue = *vkMonsterStats.graphicsQueue,
-		.DescriptorPoolSize = IMGUI_IMPL_VULKAN_MINIMUM_SAMPLER_POOL_SIZE + IMGUI_IMPL_VULKAN_MINIMUM_SAMPLED_IMAGE_POOL_SIZE ,
-		.ImageCount = MAX_FRAMES_IN_FLIGHT,
-		.PipelineCache = VK_NULL_HANDLE,
-		.PipelineInfoMain = pipelineInfo,
+        ImGui_ImplVulkan_InitInfo init_info = {
+          .ApiVersion = VK_API_VERSION_1_3,
+          .Instance = *vkMonsterStats.vkInstance,
+          .PhysicalDevice = *vkMonsterStats.gpuDevice,
+          .Device = *vkMonsterStats.device,
+          .QueueFamily = vkMonsterStats.queueIndex,
+          .Queue = *vkMonsterStats.graphicsQueue,
+          .DescriptorPoolSize =
+              IMGUI_IMPL_VULKAN_MINIMUM_SAMPLER_POOL_SIZE +
+              IMGUI_IMPL_VULKAN_MINIMUM_SAMPLED_IMAGE_POOL_SIZE,
+          .MinImageCount = 2,
+          .ImageCount = MAX_FRAMES_IN_FLIGHT,
+          .PipelineCache = VK_NULL_HANDLE,
+          .PipelineInfoMain = pipelineInfo,
+
 
 	};
 
