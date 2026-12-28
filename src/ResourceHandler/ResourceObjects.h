@@ -463,12 +463,14 @@ public:
 			uint32_t binding = 0;
 
 			std::vector<vk::WriteDescriptorSet> descriptorWrites{};
+			std::vector<vk::DescriptorBufferInfo> bufferInfo{};
 
-			vk::DescriptorBufferInfo bufferInfo{
+			vk::DescriptorBufferInfo binfo{
 				.buffer = tBuffer.at(i).buffer,
 				.offset = vk::DeviceSize(0),
 				.range = sizeof(UniformBufferObject)
 			};
+			bufferInfo.push_back(std::move(binfo));
 
 			descriptorWrites.push_back({
 				.dstSet = descriptorSets->front().at(i),
@@ -476,12 +478,13 @@ public:
 				.dstArrayElement = 0,
 				.descriptorCount = 1,
 				.descriptorType = vk::DescriptorType::eUniformBuffer,
-				.pBufferInfo = &bufferInfo
+				.pBufferInfo = &bufferInfo.back()
 				});
 			binding += 1;
 
 			ToastComponent::GetInstance()->addMessage("SET TRANSFROMS : " + getName());
 
+			if (!fragBuf.empty())
 			if (!fragBuf.empty())
 			{
 				for(auto& buffer : fragBuf){
@@ -504,11 +507,13 @@ public:
 						ToastComponent::GetInstance()->addMessage("SET FRAG : BUFFER VIEW " + getName());
 					}
 					else {
-						vk::DescriptorBufferInfo buffer2Info{
-					.buffer = buffer.at(i).buffer,
-					.offset = vk::DeviceSize(0),
-					.range = buffer.at(i).bufferSize
+						vk::DescriptorBufferInfo binfo{
+						.buffer = buffer.at(i).buffer,
+						.offset = vk::DeviceSize(0),
+						.range = buffer.at(i).bufferSize
 						};
+						bufferInfo.push_back(std::move(binfo));
+
 						descriptorWrites.push_back(
 							{
 							.dstSet = descriptorSets->front()[i],
@@ -516,7 +521,7 @@ public:
 							.dstArrayElement = 0,
 							.descriptorCount = 1,
 							.descriptorType = bindings.at(binding).descriptorType,
-							.pBufferInfo = &buffer2Info,
+							.pBufferInfo = &bufferInfo.back(),
 							}
 							);
 
@@ -552,11 +557,12 @@ public:
 						ToastComponent::GetInstance()->addMessage("SET VERT : " + getName());
 					}
 					else {
-						vk::DescriptorBufferInfo buffer2Info{
+						vk::DescriptorBufferInfo binfo{
 						.buffer = buffer.at(i).buffer,
 						.offset = vk::DeviceSize(0),
 						.range = buffer.at(i).bufferSize
 						};
+						bufferInfo.push_back(std::move(binfo));
 						descriptorWrites.push_back(
 							{
 							.dstSet = descriptorSets->front()[i],
@@ -564,7 +570,7 @@ public:
 							.dstArrayElement = 0,
 							.descriptorCount = 1,
 							.descriptorType = bindings.at(binding).descriptorType,
-							.pBufferInfo = &buffer2Info
+							.pBufferInfo = &bufferInfo.back()
 							}
 						);
 						binding += 1;

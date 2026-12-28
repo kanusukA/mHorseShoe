@@ -186,8 +186,8 @@ float4 fragMain(VertexOutput vin) : SV_Target {
     int2 glyphLoc = int2(vin.glyph.xy);
     int2 bandMax = int2(vin.glyph.zw);
 
-    float4 fill = slug_Render(vin.texCoord, vin.banding, glyphLoc, bandMax);
-    return fill;
+    // float4 fill = slug_Render(vin.texCoord, vin.banding, glyphLoc, bandMax);
+    // return fill;
     //return float4(vin.texCoord.x, vin.texCoord.y, 0, 1);
-    //return float4(1, 0, 0, 1) * fill;
+    return float4(1, 0, 0, 1);
 }

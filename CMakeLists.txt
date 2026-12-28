@@ -337,7 +337,7 @@ if(WIN32)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             $<TARGET_RUNTIME_DLLS:mHorseShoee>
 			#"${ogre_BINARY_DIR}/bin/release/plugins.cfg" COPY THE PLUGIN AND RESOURCE FILES MANUALLY AS THEY GET OVERWRITTEN ON EVERY RUN.
-c			#"${ogre_BINARY_DIR}/bin/release/resources.cfg"
+			#"${ogre_BINARY_DIR}/bin/release/resources.cfg"
 			$<TARGET_FILE_DIR:mHorseShoee>
         COMMAND_EXPAND_LISTS
     )

@@ -1422,8 +1422,8 @@ void MonsterVulkan::recordCommandBuffer(uint32_t imageIndex, ImDrawData* drawDat
 		vkMonsterStats.commandBuffers[vkMonsterStats.frameIndex].bindVertexBuffers(0, *passObj->vertexBuffer, {0});
 		vkMonsterStats.commandBuffers[vkMonsterStats.frameIndex].bindIndexBuffer(*passObj->indexBuffer, 0, vk::IndexType::eUint16);
 
-		vkMonsterStats.commandBuffers[vkMonsterStats.frameIndex].drawIndexed(passObj->mesh.front().indices.size(), instance, 0, 0, 1);
-		instance++;
+		vkMonsterStats.commandBuffers[vkMonsterStats.frameIndex].drawIndexed(6, passObj->instances, 0, 0, 0);
+		//instance++;
 
 	}
 
@@ -1499,7 +1499,7 @@ void MonsterVulkan::recreateSwapChain() {
 void MonsterVulkan::createDescriptorPool()
 {
 
-	std::array<vk::DescriptorPoolSize, 4>poolSize{ {
+	std::array<vk::DescriptorPoolSize, 5>poolSize{ {
 
 		{.type = vk::DescriptorType::eUniformBuffer,
 		.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20,
@@ -1519,7 +1519,10 @@ void MonsterVulkan::createDescriptorPool()
 		.type = vk::DescriptorType::eCombinedImageSampler,
 		.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20
 		},
-
+		{
+		.type = vk::DescriptorType::eStorageBuffer,
+		.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20
+		},
 		{
 			.type = vk::DescriptorType::eSampledImage,
 			.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20

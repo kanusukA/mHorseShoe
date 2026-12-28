@@ -22,7 +22,7 @@ struct SlugData {
 StructuredBuffer<SlugData> atlasData;
 
 [[vk::binding(5, 0)]]
-StructuredBuffer<float4> posData;
+StructuredBuffer<float4x4> posData;
 
 struct UniformBuffer {
     float4x4 model;
@@ -44,13 +44,21 @@ struct VertexOutput {
 [shader("vertex")]
 VertexOutput vertMain(VSInput vinput, uint vertexID: SV_VertexID, uint instanceID: SV_InstanceID) {
     VertexOutput output;
-    
-    output.emcoord = vinput.emCoord.xy;
-    output.texCoord = vinput.emCoord.zw;
-    output.banding = vinput.band;
-    output.glyph = vinput.tex;
+    int atlasIndex = int(posData[instanceID][vertexID][3]);
+    output.emcoord = atlasData[atlasIndex].emCoord.xy;
+    output.texCoord = atlasData[atlasIndex].emCoord.zw;
+    output.banding = atlasData[atlasIndex].band;
+    output.glyph = atlasData[atlasIndex].tex;
 
-    output.sv_position = mul(ubo.proj, mul(ubo.view, mul(ubo.model, vinput.pos)));
+    float3 pos = float3(
+        posData[instanceID][vertexID][0] * 12 + posData[instanceID][vertexID][2] * 12,
+        1,
+        posData[instanceID][vertexID][1] * 12 + posData[instanceID][vertexID][2] * 12,// posData[instanceID][2][vertexID],
+        
+    );
+    // output.sv_position = pos;
+    float4 calPos = mul(ubo.proj, mul(ubo.view, mul(ubo.model, float4(pos,1.0f))));
+    output.sv_position = calPos;
 
     return output;
 

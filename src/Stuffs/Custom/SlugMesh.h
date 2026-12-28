@@ -107,7 +107,7 @@ struct FontData {
 
 	uint32_t advance = 0;
 
-	slughorn::Quad quad;
+	std::vector<slughorn::Quad> quads = {};
 
 	std::vector<SlugData> Slugs = {};
 	
@@ -127,7 +127,7 @@ public:
 
 	std::vector<vulkanUtils::SlugVertex> slugVertices{};
 
-	std::vector<glm::vec4> positionalData;
+	std::vector<glm::mat4x4> positionalData;
 	std::vector<SlugData> atlasData;
 
 	int numberOfAltas = 1;
@@ -153,6 +153,8 @@ public:
 	void writeString(std::string str) {
 		mesh.clear();
 		positionalData.clear();
+		uint32_t advance = 0;
+		auto& font = fontsData.at(currentFont);
 		for (size_t i = 0; i < str.size(); i++)
 		{
 			uint16_t uc = static_cast<uint16_t>(str.at(i));
@@ -163,15 +165,16 @@ public:
 			}
 			
 			uc = (uc - 33);
-			auto& font = fontsData.at(uc);
-			glm::mat4x4 quad = glm::mat4x4({
-				{ font.quad.x0, font.quad.y0,font.advance, uc * 4 },
-				{ font.quad.x1, font.quad.y0,font.advance, uc * 4 },
-				{ font.quad.x1, font.quad.y1,font.advance, uc * 4 },
-				{ font.quad.x0, font.quad.y1,font.advance, uc * 4 },
-				});
-			positionalData.emplace_back();
+			auto& quad = font.quads.at(uc);
 			
+			positionalData.push_back(glm::mat4x4({
+				{ quad.x0, quad.y0,advance, uc * 4 },
+				{ quad.x1, quad.y0,advance, uc * 4 },
+				{ quad.x1, quad.y1,advance, uc * 4 },
+				{ quad.x0, quad.y1,advance, uc * 4 },
+			}));
+			
+			advance += font.advance;
 
 			
 			/*mesh.front().indices.push_back(static_cast<uint16_t>(uc));
@@ -184,6 +187,8 @@ public:
 		}
 
 		instances = str.size();
+
+		syncStringBuffer();
 
 		
 	}
@@ -202,7 +207,7 @@ public:
 		{
 			for (const auto& buffer : vertexUboBuffer.at(2))
 			{
-				memcpy(buffer.allocInfo.pMappedData, positionalData.data(), sizeof(glm::vec4) * positionalData.size());
+				memcpy(buffer.allocInfo.pMappedData, positionalData.data(), sizeof(glm::mat4x4) * positionalData.size());
 			}
 		}
 	}
@@ -230,14 +235,10 @@ public:
 		mesh.front().indices.push_back(static_cast<uint16_t>(0));
 		mesh.front().indices.push_back(static_cast<uint16_t>(2));
 		mesh.front().indices.push_back(static_cast<uint16_t>(3));
-		if (isMeshVkLoaded)
-		{
-			memcpy(indexAllocation.pMappedData, mesh.front().indices.data(), mesh.front().indices.size() * sizeof(uint16_t));
-			builderCxt->monster->copyBuffer(indexStagingBuffer, indexBuffer, mesh.front().indices.size() * sizeof(uint16_t));
-		}
-		else {
-			ToastComponent::GetInstance()->addMessage("Slug Mesh is not loaded!!");
-		}
+
+		memcpy(indexAllocation.pMappedData, mesh.front().indices.data(), mesh.front().indices.size() * sizeof(uint16_t));
+		builderCxt->monster->copyBuffer(indexStagingBuffer, indexBuffer, mesh.front().indices.size() * sizeof(uint16_t));
+		ToastComponent::GetInstance()->addMessage("Slug Mesh is not loaded!!");
 		
 	}
 
@@ -259,6 +260,16 @@ public:
 
 	}
 
+	void loadCurrentAtlas() {
+		if (fontsData.empty() || (fontsData.size() - 1) > currentFont)
+		{
+			throw std::runtime_error("FONT DATA NOT LOADED");
+		}
+		else {
+			atlasData = fontsData[currentFont].Slugs;
+			syncAtlasBuffer();
+		}
+	}
 
 	void updateObj() override {
 		if (fontsData.empty() || (fontsData.size() - 1) > currentFont )
@@ -302,8 +313,12 @@ public:
 		allocatingBufferSizes.push_back(std::move(curveBufferInfo));
 		allocatingBufferSizes.push_back(std::move(bandBufferInfo));
 		allocatingBufferSizes.emplace_back(sizeof(SlugVertexUBO));
-		allocatingBufferSizes.emplace_back(sizeof(SlugData) * selectedFont->Slugs.size() * numberOfAltas);
-		allocatingBufferSizes.emplace_back(sizeof(glm::vec4) * maxCharLimit * numberOfAltas);
+		AllocatingBufferInfo atlasBuffer = AllocatingBufferInfo(sizeof(SlugData) * selectedFont->Slugs.size() * numberOfAltas);
+		atlasBuffer.bufferUsage = vk::BufferUsageFlagBits::eStorageBuffer;
+		AllocatingBufferInfo posBuffer = AllocatingBufferInfo(sizeof(glm::mat4x4) * maxCharLimit * numberOfAltas);
+		posBuffer.bufferUsage = vk::BufferUsageFlagBits::eStorageBuffer;
+		allocatingBufferSizes.push_back(std::move(atlasBuffer)); // ATLAS BUFFER
+		allocatingBufferSizes.push_back(std::move(posBuffer)); // POSITIONAL BUFFER
 	}
 
 	void _loadVertexIndexBuffers() override {
@@ -348,7 +363,6 @@ public:
 			font.slugVertUbo.viewport.x = builderCxt->monster->vkMonsterStats.swapChainExtent.width;
 			font.slugVertUbo.viewport.y = builderCxt->monster->vkMonsterStats.swapChainExtent.height;
 		}
-		
 
 	}
 
@@ -359,6 +373,7 @@ public:
 		//mesh.push_back(MeshData());
 
 		auto bandTextureData = font->fontAtlas.getBandTextureData().bytes;
+		font->quads.clear();
 
 		for (size_t i = 0; i < mATLAS.size(); i++)
 		{
@@ -397,7 +412,7 @@ public:
 
 			font->advance = shape->advance;
 			
-			font->quad = shape->computeQuad(slughorn::Transform());
+			font->quads.push_back(shape->computeQuad(slughorn::Transform()));
 
 			for (size_t vert = 0; vert < 4; vert++)
 			{

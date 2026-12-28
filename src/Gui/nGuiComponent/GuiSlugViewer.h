@@ -30,7 +30,7 @@ public:
 	}
 
 	void loadVertex() {
-		slugMesh->obj->vkLoadFontVertex();
+		slugMesh->obj->loadCurrentAtlas();
 	}
 
 	void writeString() {
