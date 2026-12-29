@@ -105,10 +105,8 @@ struct FontData {
 	slughorn::Atlas::TextureData bandTexData;
 	uint32_t bandTexSize = 0;
 
-
 	std::vector<slughorn::Quad> quads = {};
 	std::vector<float> advances = {};
-
 	std::vector<SlugData> Slugs = {};
 	
 };
@@ -159,7 +157,7 @@ public:
 		{
 			uint16_t uc = static_cast<uint16_t>(str.at(i));
 
-			if (uc < 32 || uc > 126) {
+			if (uc < 35 || uc > 126) {
 				ToastComponent::GetInstance()->addMessage("CHAR NOT IN ATLAS : " + uc);
 				uc = 34;
 			}
@@ -261,7 +259,7 @@ public:
 	}
 
 	void loadCurrentAtlas() {
-		if (fontsData.empty() || (fontsData.size() - 1) > currentFont)
+		if (fontsData.empty() || (fontsData.size() - 1) < currentFont)
 		{
 			throw std::runtime_error("FONT DATA NOT LOADED");
 		}
@@ -286,19 +284,25 @@ public:
 	}
 
 	void updateFrag() {
-		if (fontsData.empty() || (fontsData.size() - 1) > currentFont)
+		if (fontsData.empty() || (fontsData.size() - 1) < currentFont)
 		{
 			throw std::runtime_error("UNABLE TO UPDATE FONT DATA INCONSISTENT");
 		}
+		// CREATE UPDATE BUFFERS!!!!!! with swapping
+		/*std::tie(fragBuffers.at(0).at(0).buffer, fragBuffers.at(0).at(0).alloc) = builderCxt->monster->createBuffer(
+			fontsData.at(currentFont).curveTexSize,
+			, 
+			bufferInfo.at(0).memCreateFlags, 
+			bufferInfo.at(0).memUsage);*/
 
-		for (auto& fBuf : fragBuffers.at(0)) // curve
-		{
-			memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).curveTexData.bytes.data(), fontsData.at(currentFont).curveTexSize);
-		}
-		for (auto& fBuf : fragBuffers.at(1)) // band
-		{
-			memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).bandTexData.bytes.data(), fontsData.at(currentFont).bandTexSize);
-		}
+		//for (auto& fBuf : fragBuffers.at(0)) // curve
+		//{
+		//	memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).curveTexData.bytes.data(), fontsData.at(currentFont).curveTexSize);
+		//}
+		//for (auto& fBuf : fragBuffers.at(1)) // band
+		//{
+		//	memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).bandTexData.bytes.data(), fontsData.at(currentFont).bandTexSize);
+		//}
 
 	}
 
@@ -331,7 +335,7 @@ public:
 	}
 
 	void updateDescriptorWrite(vk::raii::Device* device) override {
-		shader->_updateDescriptorWrites(device, &descritorSets, transformBuffers, vertexUboBuffer, fragBuffers, slugShader->getBindings()); // vertex UBO is empty by default!
+		shader->_updateDescriptorWrites(device, &descritorSets, transformBuffers, vertexUboBuffer, fragBuffers, slugShader->getBindings().first); // vertex UBO is empty by default!
 	}
 
 	virtual void allocateBufferInfo(std::vector<std::vector<MonsterBuffer>>& buffers) {

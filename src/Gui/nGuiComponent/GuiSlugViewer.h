@@ -34,7 +34,11 @@ public:
 	}
 
 	void writeString() {
-		slugMesh->obj->writeString(writter);
+		if (!writter.empty())
+		{
+			slugMesh->obj->writeString(writter);
+		}
+		
 	}
 	
 };

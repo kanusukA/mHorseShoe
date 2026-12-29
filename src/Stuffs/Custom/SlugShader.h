@@ -15,10 +15,12 @@ public:
 		enableFrag = true;
 	}
 
-	std::vector<vk::DescriptorSetLayoutBinding> getBindings() override {
+	std::pair<std::vector<vk::DescriptorSetLayoutBinding>, std::vector<vk::DescriptorBindingFlags>> getBindings() override {
 		std::vector<vk::DescriptorSetLayoutBinding> binds{};
+		std::vector<vk::DescriptorBindingFlags> flags{};
 
 		uint32_t binding = 0;
+
 		// transform bindings - Vertex
 		binds.push_back(vk::DescriptorSetLayoutBinding{
 				.binding = binding,
@@ -27,6 +29,7 @@ public:
 				.stageFlags = vk::ShaderStageFlagBits::eVertex
 			});
 		binding += 1;
+		flags.push_back({});
 		// fragment shader binding
 		if (enableFrag)
 		{
@@ -36,11 +39,13 @@ public:
 					vk::DescriptorSetLayoutBinding{
 						.binding = binding,
 						.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
+						
 						.descriptorCount = 1,
 						.stageFlags = vk::ShaderStageFlagBits::eFragment
 					}
 				);
 				binding += 1;
+				flags.push_back(vk::DescriptorBindingFlagBits::eUpdateAfterBind);
 			}
 		}
 		// Uniform Buffer - vertex
@@ -56,6 +61,7 @@ public:
 				}
 			);
 			binding += 1;
+			flags.push_back({});
 			
 			for (size_t i = 0; i < vertBuffersCount - 1; i++)
 			{
@@ -64,10 +70,11 @@ public:
 						.binding = binding,
 						.descriptorType = vk::DescriptorType::eStorageBuffer,
 						.descriptorCount = 1,
-						.stageFlags = vk::ShaderStageFlagBits::eVertex
+						.stageFlags = vk::ShaderStageFlagBits::eVertex,
 					}
 				);
 				binding += 1;
+				flags.push_back({});
 			}
 		}
 
@@ -82,9 +89,14 @@ public:
 				}
 			);
 			binding += 1;
+			flags.push_back({});
 		}
 
-		return binds;
+		return { binds , flags};
+	}
+
+	void updateTexelData(std::vector<AllocatingBufferInfo>& bufferInfo, void* curve, void* band) {
+		
 	}
 
 	void initSlugShader(

@@ -61,7 +61,9 @@ void GuiSlugViewerView::view()
 		{
 			model->loadVertex();
 		}
-		ImGui::InputText("Sample", &model->writter);
+		if (ImGui::InputText("Sample", &model->writter)) {
+			model->writeString();
+		}
 		if (ImGui::Button("Set Text"))
 		{
 			model->writeString();

@@ -474,6 +474,11 @@ void CaseHandler::initSlugObject()
 
 void CaseHandler::attachSlugToCase(std::shared_ptr<Case> selCase)
 {
+	if (slugMesh->obj->fontsData.empty())
+	{
+		ToastComponent::GetInstance()->addMessage("ADD A FONT FIRST!!!!");
+		return;
+	}
 	createScene("Slug");
 	createObject("SlugObj",slugMesh->obj);
 	mScenes->back()->attachNewObject(mObjects->back());

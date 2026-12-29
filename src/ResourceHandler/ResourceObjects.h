@@ -635,7 +635,7 @@ public:
 	uint32_t vertBuffersCount = 1;
 
 
-	virtual std::vector<vk::DescriptorSetLayoutBinding> getBindings() {
+	virtual std::pair<std::vector<vk::DescriptorSetLayoutBinding>, std::vector<vk::DescriptorBindingFlags>> getBindings() {
 		std::vector<vk::DescriptorSetLayoutBinding> binds{};
 
 		uint32_t binding = 0;
@@ -693,7 +693,7 @@ public:
 			binding += 1;
 		}
 
-		return binds;
+		return { binds , {} };
 
 	}
 

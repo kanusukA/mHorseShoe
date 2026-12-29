@@ -63,7 +63,7 @@ public:
 	}
 
 	void updateDescriptorWrite(vk::raii::Device* device) override {
-		shader->_updateDescriptorWrites(device, &descritorSets, transformBuffers, vertexUboBuffer, fragBuffers, shader->getBindings()); // vertex UBO is empty by default!
+		shader->_updateDescriptorWrites(device, &descritorSets, transformBuffers, vertexUboBuffer, fragBuffers, shader->getBindings().first); // vertex UBO is empty by default!
 	}
 
 	ShaderResource* getShader() override { return shader.get(); }

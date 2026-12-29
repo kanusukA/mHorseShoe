@@ -651,6 +651,7 @@ uint32_t MonsterVulkan::createDescriptorSetLayout(const std::vector<vk::Descript
 void MonsterVulkan::createDescriptorSetLayout(const std::vector<vk::DescriptorSetLayoutBinding>& bindings, vk::raii::DescriptorSetLayout* descriptorLayout)
 {
 	vk::DescriptorSetLayoutCreateInfo layoutInfo{
+		.flags = vk::DescriptorSetLayoutCreateFlagBits::eUpdateAfterBindPool,
 		.bindingCount = static_cast<uint32_t>(bindings.size()),
 		.pBindings = bindings.data(),
 
@@ -1951,7 +1952,7 @@ void MonsterVulkan::loadMeshShader(uint32_t meshIndex)
 
 void MonsterVulkan::vkLoadShader(ShaderResource* shaderResource, std::vector<vk::raii::DescriptorSets>* descriptorSets)
 {
-	std::vector<vk::DescriptorSetLayoutBinding> bindings = shaderResource->getBindings();
+	std::vector<vk::DescriptorSetLayoutBinding> bindings = shaderResource->getBindings().first;
 	ToastComponent::GetInstance()->addMessage("Bindings for " + shaderResource->getName() + " : ");
 	for (auto& bind : bindings)
 	{
