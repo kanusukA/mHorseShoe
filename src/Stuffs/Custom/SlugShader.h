@@ -95,7 +95,73 @@ public:
 		return { binds , flags};
 	}
 
-	void updateTexelData(std::vector<AllocatingBufferInfo>& bufferInfo, void* curve, void* band) {
+	bool frameUpdateQueued = false;
+	std::uint32_t framesProcessed = 0;
+
+	// Buffer<frame<>>
+	std::vector<std::vector<MonsterBuffer>>* frameBufQueue = {};
+	std::vector<vk::raii::DescriptorSets>* frameSetsQueue = {};
+
+	void frameUpdate(uint32_t frameIndex) override {
+		if (frameUpdateQueued) // for quick check
+		{
+			if (framesProcessed >= MAX_FRAMES_IN_FLIGHT)
+			{
+				frameUpdateQueued = false;
+				frameSetsQueue = {};
+				frameBufQueue = {};
+			}
+
+			std::vector<vk::WriteDescriptorSet> descriptorWrites{};
+
+			descriptorWrites.push_back({
+				.dstSet = frameSetsQueue->front().at(frameIndex),
+				.dstBinding = 1,
+				.descriptorCount = 1,
+				.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
+				.pTexelBufferView = &frameBufQueue->at(0).at(frameIndex).bufferView
+			});
+
+			descriptorWrites.push_back({
+				.dstSet = frameSetsQueue->front().at(frameIndex),
+				.dstBinding = 2,
+				.descriptorCount = 1,
+				.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
+				.pTexelBufferView = &frameBufQueue->at(1).at(frameIndex).bufferView
+			});
+
+			GDBuilderCxt->monster->vkMonsterStats.device.updateDescriptorSets(descriptorWrites, {});
+
+			framesProcessed += 1;
+		}
+	}
+
+	// DO note that buffer Info is cruve and band but sets are complete, including transform, vertex etc.
+	void updateTexelData(std::vector <std::vector< MonsterBuffer >> *bufferInfo, std::vector<vk::raii::DescriptorSets>* sets) {
+		
+		/*for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+		{
+			std::vector<vk::WriteDescriptorSet> descriptorWrites{};
+
+			descriptorWrites.push_back({
+			.dstSet = sets.front().at(i),
+			.dstBinding = 1,
+			.descriptorCount = 1,
+			.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
+			.pTexelBufferView = &bufferInfo.at(0).bufferView
+			});
+
+			descriptorWrites.push_back({
+			.dstSet = sets.front().at(i),
+			.dstBinding = 2,
+			.descriptorCount = 1,
+			.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
+			.pTexelBufferView = &bufferInfo.at(1).bufferView
+			});
+
+			GDBuilderCxt->monster->vkMonsterStats.device.updateDescriptorSets(descriptorWrites,{});
+		}*/
+		
 		
 	}
 

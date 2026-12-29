@@ -1502,11 +1502,13 @@ void MonsterVulkan::createDescriptorPool()
 
 	std::array<vk::DescriptorPoolSize, 5>poolSize{ {
 
-		{.type = vk::DescriptorType::eUniformBuffer,
-		.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20,
+		{
+			.type = vk::DescriptorType::eUniformBuffer,
+			.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20,
 		},
-		{.type = vk::DescriptorType::eUniformTexelBuffer,
-		.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20,
+		{
+			.type = vk::DescriptorType::eUniformTexelBuffer,
+			.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20,
 		},
 		/*{
 			.type = vk::DescriptorType::eSampledImage,
@@ -1517,12 +1519,12 @@ void MonsterVulkan::createDescriptorPool()
 			.descriptorCount = IMGUI_IMPL_VULKAN_MINIMUM_SAMPLER_POOL_SIZE
 		},*/
 		{
-		.type = vk::DescriptorType::eCombinedImageSampler,
-		.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20
+			.type = vk::DescriptorType::eCombinedImageSampler,
+			.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20
 		},
 		{
-		.type = vk::DescriptorType::eStorageBuffer,
-		.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20
+			.type = vk::DescriptorType::eStorageBuffer,
+			.descriptorCount = MAX_FRAMES_IN_FLIGHT * 20
 		},
 		{
 			.type = vk::DescriptorType::eSampledImage,
@@ -1532,7 +1534,7 @@ void MonsterVulkan::createDescriptorPool()
 	} };
 
 	vk::DescriptorPoolCreateInfo poolInfo{
-		.flags = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
+		.flags = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet | vk::DescriptorPoolCreateFlagBits::eUpdateAfterBind,
 		.poolSizeCount = static_cast<uint32_t>(poolSize.size()),
 		.pPoolSizes = poolSize.data(),
 

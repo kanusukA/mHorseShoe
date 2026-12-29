@@ -37,6 +37,9 @@ void SlugMesh::addFontAtlas(const std::filesystem::path& fontPath)
 
 			allocatingBufferSizes.emplace_back(sizeof(SlugVertexUBO));*/
 
+			fontData.curveFormat = slugToVkFormat(curveTexData.format);
+			fontData.bandFormat = slugToVkFormat(bandTexData.format);
+
 			fontData.bandTexData = bandTexData;
 			fontData.curveTexData = curveTexData;
 			fontData.curveTexSize = curveBytePerTexSize;

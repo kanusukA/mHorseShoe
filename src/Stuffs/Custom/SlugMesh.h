@@ -100,6 +100,9 @@ struct FontData {
 	slughorn::Atlas fontAtlas;
 	SlugVertexUBO slugVertUbo = SlugVertexUBO();
 
+	vk::Format curveFormat;
+	vk::Format bandFormat;
+
 	slughorn::Atlas::TextureData curveTexData;
 	uint32_t curveTexSize = 0;
 	slughorn::Atlas::TextureData bandTexData;
@@ -266,6 +269,7 @@ public:
 		else {
 			atlasData = fontsData[currentFont].Slugs;
 			syncAtlasBuffer();
+			loadAtlasInFrag();
 		}
 	}
 
@@ -283,26 +287,64 @@ public:
 		}
 	}
 
+	void loadAtlasInFrag() {
+		if (fontsData.empty() || (fontsData.size() - 1) < currentFont)
+		{
+			throw std::runtime_error("UNABLE TO UPDATE FONT DATA INCONSISTENT");
+		}
+		fragSwitchBuffer = {};
+		for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+		{
+			fragSwitchBuffer.push_back({});
+			// curve buffer
+			AllocatingBufferInfo curveInfo = AllocatingBufferInfo(fontsData.at(currentFont).curveTexSize);
+			curveInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
+			curveInfo.memCreateFlags = VmaAllocationCreateFlagBits::VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VmaAllocationCreateFlagBits::VMA_ALLOCATION_CREATE_MAPPED_BIT;
+			curveInfo.memUsage = VmaMemoryUsage::VMA_MEMORY_USAGE_AUTO;
+			
+			MonsterBuffer curveBuffer = MonsterBuffer();
+			builderCxt->monster->createMonsterBuffer(curveInfo, &curveBuffer);
+
+			curveBuffer.bufferView = std::move(builderCxt->monster->createBufferView(
+				curveBuffer.buffer, fontsData.at(currentFont).curveFormat, fontsData.at(currentFont).curveTexSize));
+
+			fragSwitchBuffer.at(i).push_back(std::move(curveBuffer));
+
+			AllocatingBufferInfo bandInfo = AllocatingBufferInfo(fontsData.at(currentFont).bandTexSize);
+			bandInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
+			bandInfo.memCreateFlags = VmaAllocationCreateFlagBits::VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VmaAllocationCreateFlagBits::VMA_ALLOCATION_CREATE_MAPPED_BIT;
+			bandInfo.memUsage = VmaMemoryUsage::VMA_MEMORY_USAGE_AUTO;
+
+			MonsterBuffer bandBuffer = MonsterBuffer();
+			builderCxt->monster->createMonsterBuffer(bandInfo, &bandBuffer);
+
+			bandBuffer.bufferView = std::move(builderCxt->monster->createBufferView(
+				bandBuffer.buffer, fontsData.at(currentFont).bandFormat, fontsData.at(currentFont).bandTexSize));
+
+			fragSwitchBuffer.at(i).push_back(std::move(bandBuffer));
+
+		}
+		
+		//shtooo
+		slugShader->updateTexelData(&fragSwitchBuffer, &descritorSets);
+
+	}
+
 	void updateFrag() {
 		if (fontsData.empty() || (fontsData.size() - 1) < currentFont)
 		{
 			throw std::runtime_error("UNABLE TO UPDATE FONT DATA INCONSISTENT");
 		}
-		// CREATE UPDATE BUFFERS!!!!!! with swapping
-		/*std::tie(fragBuffers.at(0).at(0).buffer, fragBuffers.at(0).at(0).alloc) = builderCxt->monster->createBuffer(
-			fontsData.at(currentFont).curveTexSize,
-			, 
-			bufferInfo.at(0).memCreateFlags, 
-			bufferInfo.at(0).memUsage);*/
+		
 
-		//for (auto& fBuf : fragBuffers.at(0)) // curve
-		//{
-		//	memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).curveTexData.bytes.data(), fontsData.at(currentFont).curveTexSize);
-		//}
-		//for (auto& fBuf : fragBuffers.at(1)) // band
-		//{
-		//	memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).bandTexData.bytes.data(), fontsData.at(currentFont).bandTexSize);
-		//}
+		for (auto& fBuf : fragBuffers.at(0)) // curve
+		{
+			memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).curveTexData.bytes.data(), fontsData.at(currentFont).curveTexSize);
+		}
+		for (auto& fBuf : fragBuffers.at(1)) // band
+		{
+			memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).bandTexData.bytes.data(), fontsData.at(currentFont).bandTexSize);
+		}
 
 	}
 
@@ -353,7 +395,6 @@ public:
 					frame.bufferView = std::move(builderCxt->monster->createBufferView(frame.buffer, vk::Format::eR16G16Uint, frame.bufferSize));
 				}
 				
-
 			}
 		}
 		

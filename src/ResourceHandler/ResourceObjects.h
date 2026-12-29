@@ -441,6 +441,12 @@ public:
 		}
 		_id = 10700000000 + index + (shaderType * 10000000);
 	}
+
+
+	virtual void frameUpdate(uint32_t frameIndex) {
+
+	}
+
 	// 0 - transform bindings
 	// 1 - fragment bindings
 	// 2 - vertex bindings
@@ -818,6 +824,7 @@ public:
 
 	std::vector<MonsterBuffer> transformBuffers{};
 	std::vector<std::vector<MonsterBuffer>> fragBuffers{};
+	std::vector<std::vector<MonsterBuffer>> fragSwitchBuffer{};
 	std::vector<std::vector<MonsterBuffer>> vertexUboBuffer{};
 
 	glm::vec3 position = glm::vec3(0.0f);
