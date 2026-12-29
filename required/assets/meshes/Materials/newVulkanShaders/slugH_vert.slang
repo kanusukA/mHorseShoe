@@ -21,6 +21,7 @@ struct SlugData {
 [[vk::binding(4, 0)]]
 StructuredBuffer<SlugData> atlasData;
 
+
 [[vk::binding(5, 0)]]
 StructuredBuffer<float4x4> posData;
 
@@ -44,7 +45,7 @@ struct VertexOutput {
 [shader("vertex")]
 VertexOutput vertMain(VSInput vinput, uint vertexID: SV_VertexID, uint instanceID: SV_InstanceID) {
     VertexOutput output;
-    int atlasIndex = int(posData[instanceID][vertexID][3]);
+    int atlasIndex = int(posData[instanceID][vertexID][3] + vertexID);
     output.emcoord = atlasData[atlasIndex].emCoord.xy;
     output.texCoord = atlasData[atlasIndex].emCoord.zw;
     output.banding = atlasData[atlasIndex].band;
@@ -53,7 +54,7 @@ VertexOutput vertMain(VSInput vinput, uint vertexID: SV_VertexID, uint instanceI
     float3 pos = float3(
         posData[instanceID][vertexID][0] * 12 + posData[instanceID][vertexID][2] * 12,
         1,
-        posData[instanceID][vertexID][1] * 12 + posData[instanceID][vertexID][2] * 12,// posData[instanceID][2][vertexID],
+        posData[instanceID][vertexID][1] * 12,// + posData[instanceID][vertexID][2] * 12,// posData[instanceID][2][vertexID],
         
     );
     // output.sv_position = pos;

@@ -105,9 +105,9 @@ struct FontData {
 	slughorn::Atlas::TextureData bandTexData;
 	uint32_t bandTexSize = 0;
 
-	uint32_t advance = 0;
 
 	std::vector<slughorn::Quad> quads = {};
+	std::vector<float> advances = {};
 
 	std::vector<SlugData> Slugs = {};
 	
@@ -153,7 +153,7 @@ public:
 	void writeString(std::string str) {
 		mesh.clear();
 		positionalData.clear();
-		uint32_t advance = 0;
+		float advance = 0;
 		auto& font = fontsData.at(currentFont);
 		for (size_t i = 0; i < str.size(); i++)
 		{
@@ -164,7 +164,7 @@ public:
 				uc = 34;
 			}
 			
-			uc = (uc - 33);
+			uc = (uc - 34);
 			auto& quad = font.quads.at(uc);
 			
 			positionalData.push_back(glm::mat4x4({
@@ -174,7 +174,7 @@ public:
 				{ quad.x0, quad.y1,advance, uc * 4 },
 			}));
 			
-			advance += font.advance;
+			advance += font.advances.at(uc);
 
 			
 			/*mesh.front().indices.push_back(static_cast<uint16_t>(uc));
@@ -410,7 +410,7 @@ public:
 				{emX0, emY1 , 0 , 1}
 			};
 
-			font->advance = shape->advance;
+			font->advances.push_back(shape->advance);
 			
 			font->quads.push_back(shape->computeQuad(slughorn::Transform()));
 
