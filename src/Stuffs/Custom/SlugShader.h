@@ -119,7 +119,7 @@ public:
 				.dstBinding = 1,
 				.descriptorCount = 1,
 				.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
-				.pTexelBufferView = &frameBufQueue->at(0).at(frameIndex).bufferView
+				.pTexelBufferView = &frameBufQueue->at(0).at(frameIndex).getBuffer()->bufferView
 			});
 
 			descriptorWrites.push_back({
@@ -127,7 +127,7 @@ public:
 				.dstBinding = 2,
 				.descriptorCount = 1,
 				.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
-				.pTexelBufferView = &frameBufQueue->at(1).at(frameIndex).bufferView
+				.pTexelBufferView = &frameBufQueue->at(1).at(frameIndex).getBuffer()->bufferView
 			});
 
 			GDBuilderCxt->monster->vkMonsterStats.device.updateDescriptorSets(descriptorWrites, {});

@@ -259,9 +259,10 @@ uint32_t MonsterBufferManager::createUniformBuffers(const AllocatingBufferInfo& 
 	return vkMemAlloc.uniformBuffers.size() - MAX_FRAMES_IN_FLIGHT;
 }
 
-void MonsterBufferManager::createMonsterBuffer(const AllocatingBufferInfo& bufferInfo, MonsterBuffer* buffer)
+void MonsterBufferManager::createMonsterBuffer(const AllocatingBufferInfo& bufferInfo, MonsterBuffer* mbuffer)
 {
 	VmaAllocationInfo info;
+	Buffer* buffer = new Buffer();
 	std::tie(buffer->buffer, buffer->alloc) = createBuffer(bufferInfo.bufferSize,
 		bufferInfo.bufferUsage,
 		bufferInfo.memCreateFlags,
@@ -269,6 +270,8 @@ void MonsterBufferManager::createMonsterBuffer(const AllocatingBufferInfo& buffe
 		&info);
 	buffer->allocInfo = info;
 	buffer->bufferSize = bufferInfo.bufferSize;
+
+	mbuffer->setBuffer(buffer);
 	
 
 }

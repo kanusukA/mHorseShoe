@@ -2074,7 +2074,7 @@ void MonsterVulkan::addLoadMesh(RenderMeshResource* meshResource)
 
 	ToastComponent::GetInstance()->addMessage("ALLOCATED BUFFERS : " + meshResource->getName());
 
-	meshResource->allocateBufferInfo(allocatedBuffers);
+	meshResource->allocateBufferInfo(&allocatedBuffers);
 	meshResource->updateDescriptorWrite(&vkMonsterStats.device);
 
 	meshResource->isMeshVkLoaded = true;

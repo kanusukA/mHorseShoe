@@ -454,9 +454,9 @@ public:
 	void _updateDescriptorWrites(
 		vk::raii::Device* device,
 		std::vector<vk::raii::DescriptorSets>* descriptorSets,
-		const std::vector<MonsterBuffer>& tBuffer, // transform buffer only has one buffer per shader as such only frames-per-flight vector is used
-		const std::vector<std::vector<MonsterBuffer>>& vertBuf,
-		const std::vector<std::vector<MonsterBuffer>>& fragBuf,
+		std::vector<MonsterBuffer>& tBuffer, // transform buffer only has one buffer per shader as such only frames-per-flight vector is used
+		std::vector<std::vector<MonsterBuffer>>& vertBuf,
+		std::vector<std::vector<MonsterBuffer>>& fragBuf,
 		const std::vector<vk::DescriptorSetLayoutBinding>& bindings // pipe the bindings function here, for use with virtual function. Mainly to set different discriptorTypes.
 	) {
 
@@ -472,7 +472,7 @@ public:
 			std::vector<vk::DescriptorBufferInfo> bufferInfo{};
 
 			vk::DescriptorBufferInfo binfo{
-				.buffer = tBuffer.at(i).buffer,
+				.buffer = tBuffer.at(i).getBuffer()->buffer,
 				.offset = vk::DeviceSize(0),
 				.range = sizeof(UniformBufferObject)
 			};
@@ -494,7 +494,7 @@ public:
 			if (!fragBuf.empty())
 			{
 				for(auto& buffer : fragBuf){
-					if (buffer.at(i).bufferView != nullptr)
+					if (buffer.at(i).getBuffer()->bufferView != nullptr)
 					{
 						
 						descriptorWrites.push_back(
@@ -504,7 +504,7 @@ public:
 							.dstArrayElement = 0,
 							.descriptorCount = 1,
 							.descriptorType = bindings.at(binding).descriptorType,
-							.pTexelBufferView = &buffer.at(i).bufferView
+							.pTexelBufferView = &buffer.at(i).getBuffer()->bufferView
 							}
 						);
 
@@ -514,9 +514,9 @@ public:
 					}
 					else {
 						vk::DescriptorBufferInfo binfo{
-						.buffer = buffer.at(i).buffer,
+						.buffer = buffer.at(i).getBuffer()->buffer,
 						.offset = vk::DeviceSize(0),
-						.range = buffer.at(i).bufferSize
+						.range = buffer.at(i).getBuffer()->bufferSize
 						};
 						bufferInfo.push_back(std::move(binfo));
 
@@ -546,7 +546,7 @@ public:
 
 				for (auto& buffer: vertBuf)
 				{
-					if (buffer.at(i).bufferView != nullptr)
+					if (buffer.at(i).getBuffer()->bufferView != nullptr)
 					{
 						descriptorWrites.push_back(
 							{
@@ -555,7 +555,7 @@ public:
 							.dstArrayElement = 0,
 							.descriptorCount = 1,
 							.descriptorType = bindings.at(binding).descriptorType,
-							.pTexelBufferView = &buffer.at(i).bufferView
+							.pTexelBufferView = &buffer.at(i).getBuffer()->bufferView
 							}
 						);
 						binding += 1;
@@ -564,9 +564,9 @@ public:
 					}
 					else {
 						vk::DescriptorBufferInfo binfo{
-						.buffer = buffer.at(i).buffer,
+						.buffer = buffer.at(i).getBuffer()->buffer,
 						.offset = vk::DeviceSize(0),
-						.range = buffer.at(i).bufferSize
+						.range = buffer.at(i).getBuffer()->bufferSize
 						};
 						bufferInfo.push_back(std::move(binfo));
 						descriptorWrites.push_back(
@@ -878,28 +878,30 @@ public:
 
 	void setAllocatingBufferInfo(std::vector<AllocatingBufferInfo> buffers) { allocatingBufferSizes = buffers; }
 
-	virtual void allocateBufferInfo(std::vector<std::vector<MonsterBuffer>>& buffers) {
+	// Not advised to be used outside MonsterVulkan.cpp
+	// for overriding the function. move the buffers into place and clear the input vector at last.
+	virtual void allocateBufferInfo(std::vector<std::vector<MonsterBuffer>>* buffers) {
 
 		int index = 0;
 		transformBuffers.clear();
-		for (size_t i = 0; i < buffers.at(0).size(); i++)
+		for (size_t i = 0; i < buffers->at(0).size(); i++)
 		{
-			transformBuffers.push_back(buffers.at(0).at(i));
+			transformBuffers.push_back(std::move(buffers->at(0).at(i)));
 		}
 		
 			
 		for (size_t i = 0; i < shaderResource->fragBuffersCount; i++)
 		{
-			fragBuffers.push_back(buffers.at(1 + index));
+			fragBuffers.push_back(std::move(buffers->at(1 + index)));
 			index += 1;
 		}
 			
 		for (size_t i = 0; i < shaderResource->vertBuffersCount; i++)
 		{
-			vertexUboBuffer.push_back(buffers.at(1 + index));
+			vertexUboBuffer.push_back(std::move(buffers->at(1 + index)));
 			index += 1;
 		}
-			
+		buffers->clear();
 		
 	}
 
@@ -924,7 +926,7 @@ public:
 		ubo.proj = glm::transpose(ubo.proj);
 		for (auto& tBuffer : transformBuffers)
 		{
-			memcpy(tBuffer.allocInfo.pMappedData, &ubo, sizeof(ubo));
+			memcpy(tBuffer.getBuffer()->allocInfo.pMappedData, &ubo, sizeof(ubo));
 		}
 
 	}
@@ -940,19 +942,19 @@ public:
 				{
 					switch (var.varType) {
 					case ShaderVarType::FLOAT0:
-						memcpy((char*)fragBuf.allocInfo.pMappedData + align, var.varFloat, 4);
+						memcpy((char*)fragBuf.getBuffer()->allocInfo.pMappedData + align, var.varFloat, 4);
 						align += 4;
 						break;
 					case ShaderVarType::FLOAT2:
-						memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat2), 8);
+						memcpy((char*)fragBuf.getBuffer()->allocInfo.pMappedData + align, glm::value_ptr(var.varFloat2), 8);
 						align += 8;
 						break;
 					case ShaderVarType::FLOAT3:
-						memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat3), 16);
+						memcpy((char*)fragBuf.getBuffer()->allocInfo.pMappedData + align, glm::value_ptr(var.varFloat3), 16);
 						align += 16; // NO 12 Byte Offset!
 						break;
 					case ShaderVarType::FLOAT4:
-						memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat4), 16);
+						memcpy((char*)fragBuf.getBuffer()->allocInfo.pMappedData + align, glm::value_ptr(var.varFloat4), 16);
 						align += 16;
 						break;
 					default:
@@ -1068,7 +1070,7 @@ namespace hRes {
 			ubo.proj = glm::transpose(ubo.proj);
 			for (auto& tBuffer: transformBuffers)
 			{
-				memcpy(tBuffer.allocInfo.pMappedData, &ubo, sizeof(ubo));
+				memcpy(tBuffer.getBuffer()->allocInfo.pMappedData, &ubo, sizeof(ubo));
 			}
 
 		}
@@ -1082,19 +1084,19 @@ namespace hRes {
 				{
 					switch (var.varType) {
 					case ShaderVarType::FLOAT0:
-						memcpy((char*)fragBuf.allocInfo.pMappedData + align, var.varFloat, sizeof(fragBuf.bufferSize));
+						memcpy((char*)fragBuf.getBuffer()->allocInfo.pMappedData + align, var.varFloat, sizeof(fragBuf.getBuffer()->bufferSize));
 						align += 4;
 						break;
 					case ShaderVarType::FLOAT2:
-						memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat2), sizeof(fragBuf.bufferSize));
+						memcpy((char*)fragBuf.getBuffer()->allocInfo.pMappedData + align, glm::value_ptr(var.varFloat2), sizeof(fragBuf.getBuffer()->bufferSize));
 						align += 8;
 						break;
 					case ShaderVarType::FLOAT3:
-						memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat3), sizeof(fragBuf.bufferSize));
+						memcpy((char*)fragBuf.getBuffer()->allocInfo.pMappedData + align, glm::value_ptr(var.varFloat3), sizeof(fragBuf.getBuffer()->bufferSize));
 						align += 16; // NO 12 Byte Offset!
 						break;
 					case ShaderVarType::FLOAT4:
-						memcpy((char*)fragBuf.allocInfo.pMappedData + align, glm::value_ptr(var.varFloat4), sizeof(fragBuf.bufferSize));
+						memcpy((char*)fragBuf.getBuffer()->allocInfo.pMappedData + align, glm::value_ptr(var.varFloat4), sizeof(fragBuf.getBuffer()->bufferSize));
 						align += 16;
 						break;
 					default:
@@ -1111,7 +1113,7 @@ namespace hRes {
 			//this->graphicsPipelineIndex = mesh.graphicsPipelineIndex;
 			name = mesh.name;
 			this->indexBufferIndex = mesh.indexBufferIndex;
-			this->vertexBufferIndex - mesh.vertexBufferIndex;
+			this->vertexBufferIndex = mesh.vertexBufferIndex;
 			this->indices = mesh.indices;
 			/*this->shaders.fragShaderFilePath = new std::filesystem::path(*mesh.shaders.fragShaderFilePath);
 			this->shaders.vertShaderFilePath = new std::filesystem::path(*mesh.shaders.vertShaderFilePath);*/
@@ -1139,7 +1141,7 @@ namespace hRes {
 		void updateBuffer() {
 			for (auto& skyBuf : fragBuffers)
 			{
-				memcpy(skyBuf.allocInfo.pMappedData, &colBufObj, sizeof(SkyBufferObject));
+				memcpy(skyBuf.getBuffer()->allocInfo.pMappedData, &colBufObj, sizeof(SkyBufferObject));
 			}
 		}
 	};
@@ -1175,7 +1177,7 @@ namespace hRes {
 		void updateBuffer() {
 			for (auto& skyBuf: fragBuffers)
 			{
-				memcpy(skyBuf.allocInfo.pMappedData, &skyBufObj, sizeof(SkyBufferObject));
+				memcpy(skyBuf.getBuffer()->allocInfo.pMappedData, &skyBufObj, sizeof(SkyBufferObject));
 			}
 		}
 		
@@ -1212,7 +1214,7 @@ namespace hRes {
 		void updateBuffer() {
 			for (auto& skyBuf : fragBuffers)
 			{
-				memcpy(skyBuf.allocInfo.pMappedData, &skyTexBufObj, sizeof(SkyTexBufferObject));
+				memcpy(skyBuf.getBuffer()->allocInfo.pMappedData, &skyTexBufObj, sizeof(SkyTexBufferObject));
 			}
 		}
 

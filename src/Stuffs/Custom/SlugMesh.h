@@ -197,18 +197,18 @@ public:
 	void syncAtlasBuffer() {
 		if (isMeshVkLoaded)
 		{
-			for (const auto& buffer : vertexUboBuffer.at(1))
+			for (auto& buffer : vertexUboBuffer.at(1))
 			{
-				memcpy(buffer.allocInfo.pMappedData, atlasData.data(), sizeof(SlugData) * atlasData.size());
+				memcpy(buffer.getBuffer()->allocInfo.pMappedData, atlasData.data(), sizeof(SlugData) * atlasData.size());
 			}
 		}
 	}
 	void syncStringBuffer() {
 		if (isMeshVkLoaded)
 		{
-			for (const auto& buffer : vertexUboBuffer.at(2))
+			for (auto& buffer : vertexUboBuffer.at(2))
 			{
-				memcpy(buffer.allocInfo.pMappedData, positionalData.data(), sizeof(glm::mat4x4) * positionalData.size());
+				memcpy(buffer.getBuffer()->allocInfo.pMappedData, positionalData.data(), sizeof(glm::mat4x4) * positionalData.size());
 			}
 		}
 	}
@@ -282,7 +282,7 @@ public:
 		{
 			for (auto& vBuf : buff)
 			{
-				memcpy(vBuf.allocInfo.pMappedData, &fontsData.at(currentFont).slugVertUbo, sizeof(SlugVertexUBO));
+				memcpy(vBuf.getBuffer()->allocInfo.pMappedData, &fontsData.at(currentFont).slugVertUbo, sizeof(SlugVertexUBO));
 			}
 		}
 	}
@@ -292,10 +292,11 @@ public:
 		{
 			throw std::runtime_error("UNABLE TO UPDATE FONT DATA INCONSISTENT");
 		}
-		fragSwitchBuffer = {};
+		fragSwitchBuffer.clear();
 		for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
 		{
 			fragSwitchBuffer.push_back({});
+
 			// curve buffer
 			AllocatingBufferInfo curveInfo = AllocatingBufferInfo(fontsData.at(currentFont).curveTexSize);
 			curveInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
@@ -305,8 +306,8 @@ public:
 			MonsterBuffer curveBuffer = MonsterBuffer();
 			builderCxt->monster->createMonsterBuffer(curveInfo, &curveBuffer);
 
-			curveBuffer.bufferView = std::move(builderCxt->monster->createBufferView(
-				curveBuffer.buffer, fontsData.at(currentFont).curveFormat, fontsData.at(currentFont).curveTexSize));
+			curveBuffer.getBuffer()->bufferView = std::move(builderCxt->monster->createBufferView(
+				curveBuffer.getBuffer()->buffer, fontsData.at(currentFont).curveFormat, fontsData.at(currentFont).curveTexSize));
 
 			fragSwitchBuffer.at(i).push_back(std::move(curveBuffer));
 
@@ -318,8 +319,8 @@ public:
 			MonsterBuffer bandBuffer = MonsterBuffer();
 			builderCxt->monster->createMonsterBuffer(bandInfo, &bandBuffer);
 
-			bandBuffer.bufferView = std::move(builderCxt->monster->createBufferView(
-				bandBuffer.buffer, fontsData.at(currentFont).bandFormat, fontsData.at(currentFont).bandTexSize));
+			bandBuffer.getBuffer()->bufferView = std::move(builderCxt->monster->createBufferView(
+				bandBuffer.getBuffer()->buffer, fontsData.at(currentFont).bandFormat, fontsData.at(currentFont).bandTexSize));
 
 			fragSwitchBuffer.at(i).push_back(std::move(bandBuffer));
 
@@ -339,11 +340,11 @@ public:
 
 		for (auto& fBuf : fragBuffers.at(0)) // curve
 		{
-			memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).curveTexData.bytes.data(), fontsData.at(currentFont).curveTexSize);
+			memcpy(fBuf.getBuffer()->allocInfo.pMappedData, fontsData.at(currentFont).curveTexData.bytes.data(), fontsData.at(currentFont).curveTexSize);
 		}
 		for (auto& fBuf : fragBuffers.at(1)) // band
 		{
-			memcpy(fBuf.allocInfo.pMappedData, fontsData.at(currentFont).bandTexData.bytes.data(), fontsData.at(currentFont).bandTexSize);
+			memcpy(fBuf.getBuffer()->allocInfo.pMappedData, fontsData.at(currentFont).bandTexData.bytes.data(), fontsData.at(currentFont).bandTexSize);
 		}
 
 	}
@@ -380,8 +381,9 @@ public:
 		shader->_updateDescriptorWrites(device, &descritorSets, transformBuffers, vertexUboBuffer, fragBuffers, slugShader->getBindings().first); // vertex UBO is empty by default!
 	}
 
-	virtual void allocateBufferInfo(std::vector<std::vector<MonsterBuffer>>& buffers) {
+	virtual void allocateBufferInfo(std::vector<std::vector<MonsterBuffer>>* buffers) {
 		RenderMesh::allocateBufferInfo(buffers);
+		// buffers get cleared above, must not be used ahead!
 		// create BufferView
 		for (size_t i = 0; i < fragBuffers.size(); i++) {
 			for (auto& frame : fragBuffers.at(i))
@@ -389,10 +391,10 @@ public:
 				// TODO CREATE A AUTOMATED SYSTEM FOR BUFFER VIEW
 				if (i == 0)
 				{
-					frame.bufferView = std::move(builderCxt->monster->createBufferView(frame.buffer, vk::Format::eR32G32B32A32Sfloat, frame.bufferSize));
+					frame.getBuffer()->bufferView = std::move(builderCxt->monster->createBufferView(frame.getBuffer()->buffer, vk::Format::eR32G32B32A32Sfloat, frame.getBuffer()->bufferSize));
 				}
 				else {
-					frame.bufferView = std::move(builderCxt->monster->createBufferView(frame.buffer, vk::Format::eR16G16Uint, frame.bufferSize));
+					frame.getBuffer()->bufferView = std::move(builderCxt->monster->createBufferView(frame.getBuffer()->buffer, vk::Format::eR16G16Uint, frame.getBuffer()->bufferSize));
 				}
 				
 			}

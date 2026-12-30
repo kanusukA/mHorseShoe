@@ -5,6 +5,8 @@
 
 #include <algorithm> // for GCC
 
+#include <Gui/GuiComponents/ToastComponent.h>
+
 #include <vulkan/vulkan.hpp>
 #include "vulkan/vulkan_core.h"
 
@@ -102,7 +104,7 @@ struct AllocatingBufferInfo {
 	}
 };
 
-struct MonsterBuffer {
+struct Buffer {
 	vk::Buffer buffer;
 	VmaAllocation alloc;
 	VmaAllocationInfo allocInfo;
@@ -112,6 +114,25 @@ struct MonsterBuffer {
 	vk::DescriptorType descriptorType;
 
 	//MonsterBuffer& operator =(const MonsterBuffer&) = delete;
+};
+
+class MonsterBuffer {
+	std::unique_ptr<Buffer> buffer = nullptr;
+	bool bufferInSwitch = false;
+public:
+	Buffer* getBuffer() {
+		if (bufferInSwitch)
+		{
+			ToastComponent::GetInstance()->addMessage("Buffer was being access while switching");
+			return nullptr;
+		}
+		return buffer.get();
+	}
+	// Not advised to be used outside createMonsterBuffer();
+	// The passed buffer pointer will be no longer valid!
+	void setBuffer(Buffer* buff) {
+		buffer.reset(buff);
+	}
 };
 
 struct MonsterTexture {
@@ -192,9 +213,9 @@ namespace vulkanUtils {
 
 		virtual void _updateDescriptorWrites(
 			vk::raii::Device* device,
-			const std::vector<MonsterBuffer>& buffer,
+			std::vector<MonsterBuffer>& buffer,
 			const vk::raii::DescriptorSets& sets,
-			const std::vector<MonsterBuffer>& fragBuf,
+			std::vector<MonsterBuffer>& fragBuf,
 			vk::DeviceSize fragBufSize
 		) {
 
@@ -203,13 +224,13 @@ namespace vulkanUtils {
 				std::vector<vk::WriteDescriptorSet> descriptorWrites{};
 
 				vk::DescriptorBufferInfo bufferInfo{
-					.buffer = buffer.at(i).buffer,
+					.buffer = buffer.at(i).getBuffer()->buffer,
 					.offset = vk::DeviceSize(0),
 					.range = sizeof(UniformBufferObject)
 				};
 
 				vk::DescriptorBufferInfo buffer2Info{
-					.buffer = fragBuf.at(i).buffer,
+					.buffer = fragBuf.at(i).getBuffer()->buffer,
 					.offset = vk::DeviceSize(0),
 					.range = fragBufSize
 				};
