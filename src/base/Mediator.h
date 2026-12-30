@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Gui/GuiComponents/ToastComponent.h"
 #ifndef MEDIATOR_H
 #define MEDIATOR_H
 
@@ -7,7 +8,7 @@
 #include <Gui/GuiConsts.h>
 #include <CaseHandler/CaseHandler.h>
 //#include <Gui/GuiComponents/ToastComponent.h>
-
+#include <portable-file-dialogs.h>
 // Fonts
 //#include <defaultFonts/Ubuntu_bold.h>
 //#include <defaultFonts/Ubuntu_Regular.h>
@@ -364,6 +365,14 @@ public:
 
 		return "";
 #endif // _WIN32
+
+#ifdef __linux
+          ToastComponent::GetInstance()->addMessage("linux bby");
+          auto dir = pfd::select_folder("select a folder").result();
+
+          return dir;
+
+#endif
 
 	}
 };
