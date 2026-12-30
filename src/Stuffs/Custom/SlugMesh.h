@@ -310,6 +310,7 @@ public:
 				curveBuffer.getBuffer()->buffer, fontsData.at(currentFont).curveFormat, fontsData.at(currentFont).curveTexSize));
 
 			fragSwitchBuffer.at(i).push_back(std::move(curveBuffer));
+			memcpy(fragSwitchBuffer.back().back().getBuffer()->allocInfo.pMappedData, fontsData.at(currentFont).curveTexData.bytes.data(), fontsData.at(currentFont).curveTexSize);
 
 			AllocatingBufferInfo bandInfo = AllocatingBufferInfo(fontsData.at(currentFont).bandTexSize);
 			bandInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
@@ -323,11 +324,12 @@ public:
 				bandBuffer.getBuffer()->buffer, fontsData.at(currentFont).bandFormat, fontsData.at(currentFont).bandTexSize));
 
 			fragSwitchBuffer.at(i).push_back(std::move(bandBuffer));
+			memcpy(fragSwitchBuffer.back().back().getBuffer()->allocInfo.pMappedData, fontsData.at(currentFont).bandTexData.bytes.data(), fontsData.at(currentFont).bandTexSize);
 
 		}
 		
 		//shtooo
-		slugShader->updateTexelData(&fragSwitchBuffer, &descritorSets);
+		slugShader->updateTexelData(&fragBuffers,&fragSwitchBuffer, &descritorSets);
 
 	}
 

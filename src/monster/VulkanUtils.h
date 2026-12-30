@@ -124,14 +124,25 @@ public:
 		if (bufferInSwitch)
 		{
 			ToastComponent::GetInstance()->addMessage("Buffer was being access while switching");
-			return nullptr;
+			/*return nullptr;*/
 		}
 		return buffer.get();
 	}
 	// Not advised to be used outside createMonsterBuffer();
 	// The passed buffer pointer will be no longer valid!
-	void setBuffer(Buffer* buff) {
-		buffer.reset(buff);
+	void setBuffer(std::unique_ptr<Buffer> buff) {
+		buffer = std::move(buff);
+	}
+	std::unique_ptr<Buffer> releaseBuffer() {
+		if (!bufferInSwitch)
+		{
+			throw std::runtime_error("Buffer was released without being in switch state! Make sure that the wrapper class is aware of the switch!");
+		}
+		return std::move(buffer);
+	}
+
+	void bufferInUse(bool val) {
+		bufferInSwitch = val;
 	}
 };
 

@@ -262,7 +262,7 @@ uint32_t MonsterBufferManager::createUniformBuffers(const AllocatingBufferInfo& 
 void MonsterBufferManager::createMonsterBuffer(const AllocatingBufferInfo& bufferInfo, MonsterBuffer* mbuffer)
 {
 	VmaAllocationInfo info;
-	Buffer* buffer = new Buffer();
+	std::unique_ptr<Buffer> buffer = std::make_unique<Buffer>();
 	std::tie(buffer->buffer, buffer->alloc) = createBuffer(bufferInfo.bufferSize,
 		bufferInfo.bufferUsage,
 		bufferInfo.memCreateFlags,
@@ -270,8 +270,8 @@ void MonsterBufferManager::createMonsterBuffer(const AllocatingBufferInfo& buffe
 		&info);
 	buffer->allocInfo = info;
 	buffer->bufferSize = bufferInfo.bufferSize;
-
-	mbuffer->setBuffer(buffer);
+	
+	mbuffer->setBuffer(std::move(buffer));
 	
 
 }
@@ -279,7 +279,7 @@ void MonsterBufferManager::createMonsterBuffer(const AllocatingBufferInfo& buffe
 vk::BufferView MonsterBufferManager::createBufferView(vk::Buffer buffer, vk::Format format, vk::DeviceSize bufSize)
 {
 	vk::BufferViewCreateInfo createInfo{
-			.buffer = std::move(buffer),
+			.buffer = buffer,
 			.format = format,
 			.offset = 0,
 			.range = bufSize

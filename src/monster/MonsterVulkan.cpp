@@ -37,6 +37,13 @@ void MonsterVulkan::renderVulkanFrame(ImDrawData* drawData) {
 		throw std::runtime_error("failed to wait for fence!");
 	}
 
+	// PING SHADERS FOR THEIR OPERATIONS THAT REQUIRE FENCE WAIT
+	for (auto& passObj: renderMeshes)
+	{
+		passObj->getShader()->frameUpdate(vkMonsterStats.frameIndex);
+	}
+
+
 	// ACQUIRE NEW SWAPCHAIN IMAGE VIEW TO WHICH WE WILL ADD COLOR
 	auto [result, imageIndex] = vkMonsterStats.swapChain.acquireNextImage(UINT64_MAX, *vkSyncStats.presentCompleteSemaphores[vkMonsterStats.frameIndex], nullptr);
 
