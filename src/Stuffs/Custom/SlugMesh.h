@@ -338,7 +338,6 @@ public:
 		{
 			throw std::runtime_error("UNABLE TO UPDATE FONT DATA INCONSISTENT");
 		}
-		
 
 		for (auto& fBuf : fragBuffers.at(0)) // curve
 		{

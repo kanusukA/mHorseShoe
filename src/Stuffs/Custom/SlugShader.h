@@ -23,6 +23,7 @@ private:
 		}
 	}
 
+
 public:
 
 	SlugShader(GDBuilderContext* GDBuilderCxt_p, std::string name_p, ShaderType shaderType, std::filesystem::path vertPath, std::filesystem::path fragPath) :
@@ -116,42 +117,42 @@ public:
 
 	
 
-	void frameUpdate(uint32_t frameIndex) override {
-		if (frameUpdateQueued) // for quick check
-		{
-			if (framesProcessed >= MAX_FRAMES_IN_FLIGHT)
-			{
-				_transferBuffers();
-				frameUpdateQueued = false;
-				frameSetsQueue = {};
-				frameCurBufQueue = nullptr;
-				frameNewBufQueue = nullptr;
-				return;
-			}
+	//void frameUpdate(uint32_t frameIndex) override {
+	//	if (frameUpdateQueued) // for quick check
+	//	{
+	//		if (framesProcessed >= MAX_FRAMES_IN_FLIGHT)
+	//		{
+	//			_transferBuffers();
+	//			frameUpdateQueued = false;
+	//			frameSetsQueue = {};
+	//			frameCurBufQueue = nullptr;
+	//			frameNewBufQueue = nullptr;
+	//			return;
+	//		}
 
-			std::vector<vk::WriteDescriptorSet> descriptorWrites{};
+	//		std::vector<vk::WriteDescriptorSet> descriptorWrites{};
 
-			descriptorWrites.push_back({
-				.dstSet = frameSetsQueue->front().at(frameIndex),
-				.dstBinding = 1,
-				.descriptorCount = 1,
-				.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
-				.pTexelBufferView = &frameNewBufQueue->at(frameIndex).at(0).getBuffer()->bufferView
-			});
+	//		descriptorWrites.push_back({
+	//			.dstSet = frameSetsQueue->front().at(frameIndex),
+	//			.dstBinding = 1,
+	//			.descriptorCount = 1,
+	//			.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
+	//			.pTexelBufferView = &frameNewBufQueue->at(frameIndex).at(0).getBuffer()->bufferView
+	//		});
 
-			descriptorWrites.push_back({
-				.dstSet = frameSetsQueue->front().at(frameIndex),
-				.dstBinding = 2,
-				.descriptorCount = 1,
-				.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
-				.pTexelBufferView = &frameNewBufQueue->at(frameIndex).at(1).getBuffer()->bufferView
-			});
+	//		descriptorWrites.push_back({
+	//			.dstSet = frameSetsQueue->front().at(frameIndex),
+	//			.dstBinding = 2,
+	//			.descriptorCount = 1,
+	//			.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
+	//			.pTexelBufferView = &frameNewBufQueue->at(frameIndex).at(1).getBuffer()->bufferView
+	//		});
 
-			GDBuilderCxt->monster->vkMonsterStats.device.updateDescriptorSets(descriptorWrites, {});
+	//		GDBuilderCxt->monster->vkMonsterStats.device.updateDescriptorSets(descriptorWrites, {});
 
-			framesProcessed += 1;
-		}
-	}
+	//		framesProcessed += 1;
+	//	}
+	//}
 
 	// Do note that buffer Info is cruve and band but sets are complete, including transform, vertex etc.
 	void updateTexelData(std::vector<std::vector<MonsterBuffer>> *currentBuffers, std::vector<std::vector< MonsterBuffer >>* newBuffers, std::vector<vk::raii::DescriptorSets>* sets) {

@@ -99,8 +99,11 @@ struct AllocatingBufferInfo {
 	VmaAllocationCreateFlags memCreateFlags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT;
 	VmaMemoryUsage memUsage = VMA_MEMORY_USAGE_AUTO;
 
-	AllocatingBufferInfo(vk::DeviceSize size) {
+	uint32_t binding;
+
+	AllocatingBufferInfo(vk::DeviceSize size, uint32_t p_binding) {
 		bufferSize = size;
+		binding = p_binding;
 	}
 };
 
@@ -112,7 +115,7 @@ struct Buffer {
 	vk::BufferView bufferView = nullptr; // if using bufferView
 	vk::DeviceSize bufferSize;
 	vk::DescriptorType descriptorType;
-
+	uint32_t binding = 0;
 	//MonsterBuffer& operator =(const MonsterBuffer&) = delete;
 };
 

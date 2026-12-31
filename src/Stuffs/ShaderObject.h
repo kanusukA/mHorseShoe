@@ -19,6 +19,8 @@ private:
 	// READS AND SETS SHADER VARS FROM MATERIAL FILE
 	void _setShaderVars() {};
 
+	void _frameUpdateDescriptor(uint32_t frameIndex, ShaderFrameSwitch& switchJob);
+
 public:
 
 	GDBuilderContext* GDBuilderCxt;
@@ -52,6 +54,24 @@ public:
 		ResourceHandler::GetInstance()->readGLSLShaderFile(fragPath, &fragPushConsts,"PushConstants");
 		pushConstSize = calShaderDeviceSizes(fragPushConsts);
 	}
+
+	// FRAME UPDATE
+	// This function is used to execute buffer changes in a synchronous manner
+	bool frameUpdating = false;
+	// For updating multiple meshes that might use the same shader and might requirest updates at the same time
+	// it's kept in this vector and executed as the fences get cleared
+	std::vector<ShaderFrameSwitch> frameJobs{};
+
+	void frameUpdate(uint32_t frameIndex) override;
+
+	void _updateDescriptorWrites(
+		vk::raii::Device* device,
+		std::vector<vk::raii::DescriptorSets>* descriptorSets,
+		std::vector<MonsterBuffer>* tBuffer, // transform buffer only has one buffer per shader as such only frames-per-flight vector is used
+		std::vector<std::vector<MonsterBuffer>>* vertBuf,
+		std::vector<std::vector<MonsterBuffer>>* fragBuf,
+		const std::vector<vk::DescriptorSetLayoutBinding>& bindings // pipe the bindings function here, for use with virtual function. Mainly to set different discriptorTypes.
+	);
 
 
 	// NOTHING BELOW THIS SHOULD BE DISTUREBED! --------------------------------------------------------------------------------------------------------------------------------------

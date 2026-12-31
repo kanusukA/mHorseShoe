@@ -381,6 +381,21 @@ struct ShaderTexture
 	
 };
 
+struct ShaderFrameSwitch {
+
+	std::vector<vk::raii::DescriptorSets>* frameDescriptorSets{};
+	std::vector<MonsterBuffer>* frameTBuffer{};
+	std::vector<std::vector<MonsterBuffer>>* frameVertBuf;
+	std::vector<std::vector<MonsterBuffer>>* frameFragBuf;
+
+	std::vector<std::vector<MonsterBuffer>>* frameSwapTBuffer;
+	std::vector<std::vector<MonsterBuffer>>* frameSwapVertBuf;
+	std::vector<std::vector<MonsterBuffer>>* frameSwapFragBuf;
+
+	bool swapping = false;
+
+};
+
 class ShaderResource : public Resource {
 protected:
 	std::string ShaderName; 
@@ -394,8 +409,6 @@ protected:
 
 	std::vector<ShaderVar> vertShaderParameters{};
 	std::vector<ShaderVar> fragShaderParameters{};
-	
-	
 
 public:
 
@@ -442,197 +455,7 @@ public:
 		_id = 10700000000 + index + (shaderType * 10000000);
 	}
 
-
-	virtual void frameUpdate(uint32_t frameIndex) {
-
-	}
-
-	// 0 - transform bindings
-	// 1 - fragment bindings
-	// 2 - vertex bindings
-	// >2 - image Bindings
-	void _updateDescriptorWrites(
-		vk::raii::Device* device,
-		std::vector<vk::raii::DescriptorSets>* descriptorSets,
-		std::vector<MonsterBuffer>& tBuffer, // transform buffer only has one buffer per shader as such only frames-per-flight vector is used
-		std::vector<std::vector<MonsterBuffer>>& vertBuf,
-		std::vector<std::vector<MonsterBuffer>>& fragBuf,
-		const std::vector<vk::DescriptorSetLayoutBinding>& bindings // pipe the bindings function here, for use with virtual function. Mainly to set different discriptorTypes.
-	) {
-
-		ToastComponent::GetInstance()->addMessage("UPDATING DESCRIPTOR WRITES : " + getName());
-		ToastComponent::GetInstance()->addMessage("vertBuf : " + std::to_string(vertBuf.size()));
-		ToastComponent::GetInstance()->addMessage("fragBuf : " + std::to_string(fragBuf.size()));
-
-		for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
-		{
-			uint32_t binding = 0;
-
-			std::vector<vk::WriteDescriptorSet> descriptorWrites{};
-			std::vector<vk::DescriptorBufferInfo> bufferInfo{};
-
-			vk::DescriptorBufferInfo binfo{
-				.buffer = tBuffer.at(i).getBuffer()->buffer,
-				.offset = vk::DeviceSize(0),
-				.range = sizeof(UniformBufferObject)
-			};
-			bufferInfo.push_back(std::move(binfo));
-
-			descriptorWrites.push_back({
-				.dstSet = descriptorSets->front().at(i),
-				.dstBinding = binding,
-				.dstArrayElement = 0,
-				.descriptorCount = 1,
-				.descriptorType = vk::DescriptorType::eUniformBuffer,
-				.pBufferInfo = &bufferInfo.back()
-				});
-			binding += 1;
-
-			ToastComponent::GetInstance()->addMessage("SET TRANSFROMS : " + getName());
-
-			if (!fragBuf.empty())
-			if (!fragBuf.empty())
-			{
-				for(auto& buffer : fragBuf){
-					if (buffer.at(i).getBuffer()->bufferView != nullptr)
-					{
-						
-						descriptorWrites.push_back(
-							{
-							.dstSet = descriptorSets->front()[i],
-							.dstBinding = binding,
-							.dstArrayElement = 0,
-							.descriptorCount = 1,
-							.descriptorType = bindings.at(binding).descriptorType,
-							.pTexelBufferView = &buffer.at(i).getBuffer()->bufferView
-							}
-						);
-
-						binding += 1;
-
-						ToastComponent::GetInstance()->addMessage("SET FRAG : BUFFER VIEW " + getName());
-					}
-					else {
-						vk::DescriptorBufferInfo binfo{
-						.buffer = buffer.at(i).getBuffer()->buffer,
-						.offset = vk::DeviceSize(0),
-						.range = buffer.at(i).getBuffer()->bufferSize
-						};
-						bufferInfo.push_back(std::move(binfo));
-
-						descriptorWrites.push_back(
-							{
-							.dstSet = descriptorSets->front()[i],
-							.dstBinding = binding,
-							.dstArrayElement = 0,
-							.descriptorCount = 1,
-							.descriptorType = bindings.at(binding).descriptorType,
-							.pBufferInfo = &bufferInfo.back(),
-							}
-							);
-
-						binding += 1;
-
-						ToastComponent::GetInstance()->addMessage("SET FRAG : BUFFER " + getName());
-					}
-					
-					
-				}
-				
-			}
-
-			if (!vertBuf.empty())
-			{
-
-				for (auto& buffer: vertBuf)
-				{
-					if (buffer.at(i).getBuffer()->bufferView != nullptr)
-					{
-						descriptorWrites.push_back(
-							{
-							.dstSet = descriptorSets->front()[i],
-							.dstBinding = binding,
-							.dstArrayElement = 0,
-							.descriptorCount = 1,
-							.descriptorType = bindings.at(binding).descriptorType,
-							.pTexelBufferView = &buffer.at(i).getBuffer()->bufferView
-							}
-						);
-						binding += 1;
-
-						ToastComponent::GetInstance()->addMessage("SET VERT : " + getName());
-					}
-					else {
-						vk::DescriptorBufferInfo binfo{
-						.buffer = buffer.at(i).getBuffer()->buffer,
-						.offset = vk::DeviceSize(0),
-						.range = buffer.at(i).getBuffer()->bufferSize
-						};
-						bufferInfo.push_back(std::move(binfo));
-						descriptorWrites.push_back(
-							{
-							.dstSet = descriptorSets->front()[i],
-							.dstBinding = binding,
-							.dstArrayElement = 0,
-							.descriptorCount = 1,
-							.descriptorType = bindings.at(binding).descriptorType,
-							.pBufferInfo = &bufferInfo.back()
-							}
-						);
-						binding += 1;
-
-						ToastComponent::GetInstance()->addMessage("SET VERT : " + getName());
-					}
-
-					
-				}
-				
-			}
-
-
-
-			std::vector<vk::DescriptorImageInfo> images{};
-
-			for (size_t i = 0; i < textures.size(); i++)
-			{
-				vk::DescriptorImageInfo imageInfo{
-				.sampler = textures.at(i).textureSampler,
-				.imageView = textures.at(i).textureImageView,
-				.imageLayout = textures.at(i).imgLayout
-				};
-
-				images.push_back(imageInfo);
-
-
-			}
-
-			
-
-			for (size_t img = 0; img < images.size(); img++)
-			{
-				descriptorWrites.push_back(
-					{
-					.dstSet = descriptorSets->front()[i],
-					.dstBinding = binding,
-					.dstArrayElement = 0,
-					.descriptorCount = 1,
-					.descriptorType = textures.front().descriptorType,
-					.pImageInfo = &images.at(img)
-					}
-				);
-				binding += 1;
-
-				ToastComponent::GetInstance()->addMessage("SET TEXTURE : " + getName());
-			}
-
-			ToastComponent::GetInstance()->addMessage("WRITING TO DESCRIPTORS : " + getName());
-
-			device->updateDescriptorSets(descriptorWrites, {});
-
-
-		}
-
-	}
+	virtual void frameUpdate(uint32_t frameIndex) {}
 
 	bool enableFrag = true;
 	bool enableVert = true;
@@ -854,7 +677,7 @@ public:
 	virtual const void* getPushConst() { return nullptr; }
 	// TODO _ VERY BAD DESIGN
 	// THE ORDER OF ALLOCATING BUFFER MUST MATCH!! - TRANSFORM, FRAGMENT, VERTEX | failing to assign in order can result in unexpected results
-	std::vector<AllocatingBufferInfo> allocatingBufferSizes{AllocatingBufferInfo(sizeof(UniformBufferObject))}; // A default of UniformBuffer is recommanded for adding proper projection and transformation control
+	std::vector<AllocatingBufferInfo> allocatingBufferSizes{AllocatingBufferInfo(sizeof(UniformBufferObject),0)}; // A default of UniformBuffer is recommanded for adding proper projection and transformation control
 
 	void setId(int index) override {
 

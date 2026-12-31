@@ -2065,7 +2065,6 @@ void MonsterVulkan::addLoadMesh(RenderMeshResource* meshResource)
 
 	std::vector<std::vector<MonsterBuffer>> allocatedBuffers{}; // MUST MATCH THE BINDINGS AS PER THE SHADER
 	auto allocatedBufInfo = meshResource->allocatingBufferSizes;
-
 	for (const auto& bufferInfo : allocatedBufInfo)
 	{
 		ToastComponent::GetInstance()->addMessage("ALLOCATING BUFFER : " + std::to_string(bufferInfo.bufferSize));
@@ -2074,6 +2073,7 @@ void MonsterVulkan::addLoadMesh(RenderMeshResource* meshResource)
 		{
 			MonsterBuffer buffer = MonsterBuffer();
 			createMonsterBuffer(bufferInfo, &buffer);
+			buffer.getBuffer()->binding = bufferInfo.binding;
 			bufferVec.push_back(std::move(buffer));
 		}
 		allocatedBuffers.push_back(std::move(bufferVec));
