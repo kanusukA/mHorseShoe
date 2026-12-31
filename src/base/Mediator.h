@@ -8,7 +8,6 @@
 #include <Gui/GuiConsts.h>
 #include <CaseHandler/CaseHandler.h>
 //#include <Gui/GuiComponents/ToastComponent.h>
-#include <portable-file-dialogs.h>
 // Fonts
 //#include <defaultFonts/Ubuntu_bold.h>
 //#include <defaultFonts/Ubuntu_Regular.h>
@@ -339,40 +338,48 @@ public:
 
 	std::string openFolderSelectionDialog() {
 
-#ifdef _WIN32
-		if (SUCCEEDED(fileDialog.p->Show(nullptr)))
+		std::vector<std::string> result = caseHandler->monster->openFolderDialog();
+
+		if (result.empty())
 		{
-
-
-			CComPtr<IShellItem> pSelectedItem;
-			fileDialog->GetResult(&pSelectedItem);
-
-			CComHeapPtr<wchar_t> pPath;
-			pSelectedItem->GetDisplayName(SIGDN_FILESYSPATH, &pPath);
-
-			size_t size = wcstombs(nullptr, pPath.m_pData, 0);
-			std::vector<char> buffer(size + 1);
-			// Perform conversion
-			wcstombs(buffer.data(), pPath.m_pData, size);
-			std::string str(buffer.data());
-
-
-			std::wcout << L"Selected folder: " << pPath.m_pData << std::endl;
-
-			return str;
-
+			return "";
 		}
+		return result.front();
 
-		return "";
-#endif // _WIN32
-
-#ifdef __linux
-          ToastComponent::GetInstance()->addMessage("linux bby");
-          auto dir = pfd::select_folder("select a folder").result();
-
-          return dir;
-
-#endif
+//#ifdef _WIN32
+//		if (SUCCEEDED(fileDialog.p->Show(nullptr)))
+//		{
+//
+//
+//			CComPtr<IShellItem> pSelectedItem;
+//			fileDialog->GetResult(&pSelectedItem);
+//
+//			CComHeapPtr<wchar_t> pPath;
+//			pSelectedItem->GetDisplayName(SIGDN_FILESYSPATH, &pPath);
+//
+//			size_t size = wcstombs(nullptr, pPath.m_pData, 0);
+//			std::vector<char> buffer(size + 1);
+//			// Perform conversion
+//			wcstombs(buffer.data(), pPath.m_pData, size);
+//			std::string str(buffer.data());
+//
+//
+//			std::wcout << L"Selected folder: " << pPath.m_pData << std::endl;
+//
+//			return str;
+//
+//		}
+//
+//		return "";
+//#endif // _WIN32
+//
+//#ifdef __linux
+//          ToastComponent::GetInstance()->addMessage("linux bby");
+//          auto dir = pfd::select_folder("select a folder").result();
+//
+//          return dir;
+//
+//#endif
 
 	}
 };

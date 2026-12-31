@@ -39,6 +39,20 @@ void MonsterSDL::windowGrab(bool state)
 	sdlStats->windowGrabed = SDL_GetWindowRelativeMouseMode(sdlStats->window);
 }
 
+std::vector<std::string> MonsterSDL::openFolderDialog(const char* defaultLocation, bool allowMulti)
+{
+	FolderDialogContext ctx;
+
+	SDL_ShowOpenFolderDialog(FolderCallback, &ctx, sdlStats->window, defaultLocation, allowMulti);
+
+	while (!ctx.done.load(std::memory_order_acquire)) {
+		SDL_PumpEvents();
+		SDL_Delay(10);
+	}
+
+	return ctx.selectedPaths;
+}
+
 
 void MonsterSDL::ShutdownSDL() {
 	SDL_DestroyWindow(sdlStats->window);

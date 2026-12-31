@@ -259,7 +259,7 @@ set(SOURCES
 	src/main.cpp
 )
 
-add_executable(mHorseShoee ${SOURCES} "src/portable-file-dialogs.h"  "src/Camera.h" "src/Camera.cpp"  "src/monster/VulkanStats.h"
+add_executable(mHorseShoee ${SOURCES}  "src/Camera.h" "src/Camera.cpp"  "src/monster/VulkanStats.h"
 "src/monster/stb_image.h" "src/monster/MonsterVulkan.h" "src/monster/MonsterVulkan.cpp" "src/monster/MonsterSDL.cpp"
 "src/monster/MonsterSDL.h" "src/vk_mem_alloc.h" "src/stb_image.h" "src/monster/MonsterImgui.h" "src/monster/MonsterImgui.cpp"
 "src/feel/Feel.cpp" "src/feel/Feel.h" "src/feel/Keys.h" "src/feel/movement.h" "src/monster/MonsterRapid.cpp"
