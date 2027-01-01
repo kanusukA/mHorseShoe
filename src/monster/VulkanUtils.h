@@ -100,6 +100,7 @@ struct AllocatingBufferInfo {
 	VmaMemoryUsage memUsage = VMA_MEMORY_USAGE_AUTO;
 
 	uint32_t binding;
+	vk::DescriptorType descriptorType = vk::DescriptorType::eUniformBuffer;
 
 	AllocatingBufferInfo(vk::DeviceSize size, uint32_t p_binding) {
 		bufferSize = size;
@@ -114,7 +115,7 @@ struct Buffer {
 	void* bufferMapped;
 	vk::BufferView bufferView = nullptr; // if using bufferView
 	vk::DeviceSize bufferSize;
-	vk::DescriptorType descriptorType;
+	vk::DescriptorType descriptorType; 
 	uint32_t binding = 0;
 	//MonsterBuffer& operator =(const MonsterBuffer&) = delete;
 };
@@ -122,6 +123,11 @@ struct Buffer {
 class MonsterBuffer {
 	std::unique_ptr<Buffer> buffer = nullptr;
 	bool bufferInSwitch = false;
+
+	Buffer* explicitGetBuffer() {
+		return buffer.get();
+	}
+
 public:
 	Buffer* getBuffer() {
 		if (bufferInSwitch)
@@ -134,6 +140,10 @@ public:
 	// Not advised to be used outside createMonsterBuffer();
 	// The passed buffer pointer will be no longer valid!
 	void setBuffer(std::unique_ptr<Buffer> buff) {
+		if (!buffer || buffer->buffer != VK_NULL_HANDLE)
+		{
+			ToastComponent::GetInstance()->addMessage("MEMORY LEAK! : Buffer was set without being destoryed!");
+		}
 		buffer = std::move(buff);
 	}
 	std::unique_ptr<Buffer> releaseBuffer() {
@@ -147,6 +157,8 @@ public:
 	void bufferInUse(bool val) {
 		bufferInSwitch = val;
 	}
+
+	friend class Shader;
 };
 
 struct MonsterTexture {

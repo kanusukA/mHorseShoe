@@ -38,7 +38,8 @@ void GDBuilderContext::loadRenderMesh(RenderMeshResource* meshResource)
 	// add files to shader
 	if (meshResource->getShader()->fragShaderSize > 0)
 	{
-		meshResource->allocatingBufferSizes.push_back(meshResource->getShader()->fragShaderSize);
+		throw std::runtime_error("Shader Allocation needs mending!");
+	 //	meshResource->allocatingBufferSizes.push_back(meshResource->getShader()->fragShaderSize);
 	}
 
 }

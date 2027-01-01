@@ -132,50 +132,50 @@ void Shader::_frameUpdateDescriptor(uint32_t frameIndex, ShaderFrameSwitch& swit
 	std::vector<vk::WriteDescriptorSet> descriptorWrites{};
 	std::vector<vk::DescriptorBufferInfo> descriptorInfo{};
 
-	auto& descripSet = switchJob.frameDescriptorSets->at(frameIndex);
+	auto& descripSet = switchJob.frameDescriptorSets->front().at(frameIndex);
 
-	if (!switchJob.frameTBuffer->empty())
+	if (switchJob.frameTBuffer)
 	{
 		descriptorInfo.push_back({
-			.buffer = switchJob.frameTBuffer->at(frameIndex).getBuffer()->buffer,
+			.buffer = switchJob.frameTBuffer->at(frameIndex).explicitGetBuffer()->buffer,
 			.offset = 0,
-			.range = switchJob.frameTBuffer->at(frameIndex).getBuffer()->bufferSize
+			.range = switchJob.frameTBuffer->at(frameIndex).explicitGetBuffer()->bufferSize
 			});
 		descriptorWrites.push_back({
 			.dstSet = descripSet,
-			.dstBinding = switchJob.frameTBuffer->at(frameIndex).getBuffer()->binding,
+			.dstBinding = switchJob.frameTBuffer->at(frameIndex).explicitGetBuffer()->binding,
 			.descriptorCount = 1,
-			.descriptorType = switchJob.frameTBuffer->at(frameIndex).getBuffer()->descriptorType,
+			.descriptorType = switchJob.frameTBuffer->at(frameIndex).explicitGetBuffer()->descriptorType,
 			.pBufferInfo = &descriptorInfo.back(),
 			});
 	}
 
-	if (!switchJob.frameFragBuf->empty())
+	if (switchJob.frameFragBuf)
 	{
 		for (size_t i = 0; i < switchJob.frameFragBuf->at(frameIndex).size(); i++)
 		{
 			auto& fragBuf = switchJob.frameFragBuf->at(frameIndex).at(i);
-			if (fragBuf.getBuffer()->bufferView != nullptr)
+			if (fragBuf.explicitGetBuffer()->bufferView != nullptr)
 			{
 				descriptorWrites.push_back({
 					.dstSet = descripSet,
-					.dstBinding = 1,
+					.dstBinding = fragBuf.explicitGetBuffer()->binding,
 					.descriptorCount = 1,
 					.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
-					.pTexelBufferView = &fragBuf.getBuffer()->bufferView
+					.pTexelBufferView = &fragBuf.explicitGetBuffer()->bufferView
 					});
 			}
 			else {
 				descriptorInfo.push_back({
-					.buffer = fragBuf.getBuffer()->buffer,
+					.buffer = fragBuf.explicitGetBuffer()->buffer,
 					.offset = 0,
-					.range = fragBuf.getBuffer()->bufferSize
+					.range = fragBuf.explicitGetBuffer()->bufferSize
 					});
 				descriptorWrites.push_back({
 					.dstSet = descripSet,
-					.dstBinding = fragBuf.getBuffer()->binding,
+					.dstBinding = fragBuf.explicitGetBuffer()->binding,
 					.descriptorCount = 1,
-					.descriptorType = fragBuf.getBuffer()->descriptorType,
+					.descriptorType = fragBuf.explicitGetBuffer()->descriptorType,
 					.pBufferInfo = &descriptorInfo.back(),
 					});
 			}
@@ -184,32 +184,32 @@ void Shader::_frameUpdateDescriptor(uint32_t frameIndex, ShaderFrameSwitch& swit
 
 	}
 
-	if (!switchJob.frameVertBuf->empty())
+	if (switchJob.frameVertBuf)
 	{
 		for (size_t i = 0; i < switchJob.frameVertBuf->at(frameIndex).size(); i++)
 		{
 			auto& vertBuf = switchJob.frameVertBuf->at(frameIndex).at(i);
-			if (vertBuf.getBuffer()->bufferView != nullptr)
+			if (vertBuf.explicitGetBuffer()->bufferView != nullptr)
 			{
 				descriptorWrites.push_back({
 					.dstSet = descripSet,
-					.dstBinding = 1,
+					.dstBinding = vertBuf.explicitGetBuffer()->binding,
 					.descriptorCount = 1,
-					.descriptorType = vertBuf.getBuffer()->descriptorType,
-					.pTexelBufferView = &vertBuf.getBuffer()->bufferView
+					.descriptorType = vertBuf.explicitGetBuffer()->descriptorType,
+					.pTexelBufferView = &vertBuf.explicitGetBuffer()->bufferView
 					});
 			}
 			else {
 				descriptorInfo.push_back({
-					.buffer = vertBuf.getBuffer()->buffer,
+					.buffer = vertBuf.explicitGetBuffer()->buffer,
 					.offset = 0,
-					.range = vertBuf.getBuffer()->bufferSize
+					.range = vertBuf.explicitGetBuffer()->bufferSize
 					});
 				descriptorWrites.push_back({
 					.dstSet = descripSet,
-					.dstBinding = vertBuf.getBuffer()->binding,
+					.dstBinding = vertBuf.explicitGetBuffer()->binding,
 					.descriptorCount = 1,
-					.descriptorType = vertBuf.getBuffer()->descriptorType,
+					.descriptorType = vertBuf.explicitGetBuffer()->descriptorType,
 					.pBufferInfo = &descriptorInfo.back(),
 					});
 			}
@@ -251,22 +251,253 @@ void Shader::_frameUpdateDescriptor(uint32_t frameIndex, ShaderFrameSwitch& swit
 	GDBuilderCxt->monster->vkMonsterStats.device.updateDescriptorSets(descriptorWrites, {});
 }
 
+void Shader::_frameUpdateSwapping(uint32_t frameIndex, ShaderFrameSwitch& switchJob)
+{
+	std::vector<vk::WriteDescriptorSet> descriptorWrites{};
+	std::vector<vk::DescriptorBufferInfo> descriptorInfo{};
+
+	auto& descripSet = switchJob.frameDescriptorSets->front().at(frameIndex);
+
+	if (switchJob.frameSwapTBuffer)
+	{
+		descriptorInfo.push_back({
+			.buffer = switchJob.frameSwapTBuffer->at(frameIndex).explicitGetBuffer()->buffer,
+			.offset = 0,
+			.range = switchJob.frameSwapTBuffer->at(frameIndex).explicitGetBuffer()->bufferSize
+			});
+		descriptorWrites.push_back({
+			.dstSet = descripSet,
+			.dstBinding = switchJob.frameSwapTBuffer->at(frameIndex).explicitGetBuffer()->binding,
+			.descriptorCount = 1,
+			.descriptorType = switchJob.frameSwapTBuffer->at(frameIndex).explicitGetBuffer()->descriptorType,
+			.pBufferInfo = &descriptorInfo.back(),
+			});
+	}
+
+	if (switchJob.frameSwapFragBuf)
+	{
+		for (size_t i = 0; i < switchJob.frameSwapFragBuf->size(); i++)
+		{
+			auto& fragBuf = switchJob.frameSwapFragBuf->at(frameIndex).at(i);
+			if (fragBuf.explicitGetBuffer()->bufferView != nullptr)
+			{
+				descriptorWrites.push_back({
+					.dstSet = descripSet,
+					.dstBinding = fragBuf.explicitGetBuffer()->binding,
+					.descriptorCount = 1,
+					.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
+					.pTexelBufferView = &fragBuf.explicitGetBuffer()->bufferView
+					});
+			}
+			else {
+				descriptorInfo.push_back({
+					.buffer = fragBuf.explicitGetBuffer()->buffer,
+					.offset = 0,
+					.range = fragBuf.explicitGetBuffer()->bufferSize
+					});
+				descriptorWrites.push_back({
+					.dstSet = descripSet,
+					.dstBinding = fragBuf.explicitGetBuffer()->binding,
+					.descriptorCount = 1,
+					.descriptorType = fragBuf.explicitGetBuffer()->descriptorType,
+					.pBufferInfo = &descriptorInfo.back(),
+					});
+			}
+		}
+
+
+	}
+
+	if (switchJob.frameSwapVertBuf)
+	{
+		for (size_t i = 0; i < switchJob.frameSwapVertBuf->size(); i++)
+		{
+			auto& vertBuf = switchJob.frameSwapVertBuf->at(i).at(frameIndex);
+			if (vertBuf.explicitGetBuffer()->bufferView != nullptr)
+			{
+				descriptorWrites.push_back({
+					.dstSet = descripSet,
+					.dstBinding = vertBuf.explicitGetBuffer()->binding,
+					.descriptorCount = 1,
+					.descriptorType = vertBuf.explicitGetBuffer()->descriptorType,
+					.pTexelBufferView = &vertBuf.explicitGetBuffer()->bufferView
+					});
+			}
+			else {
+				descriptorInfo.push_back({
+					.buffer = vertBuf.explicitGetBuffer()->buffer,
+					.offset = 0,
+					.range = vertBuf.explicitGetBuffer()->bufferSize
+					});
+				descriptorWrites.push_back({
+					.dstSet = descripSet,
+					.dstBinding = vertBuf.explicitGetBuffer()->binding,
+					.descriptorCount = 1,
+					.descriptorType = vertBuf.explicitGetBuffer()->descriptorType,
+					.pBufferInfo = &descriptorInfo.back(),
+					});
+			}
+		}
+	}
+
+	std::vector<vk::DescriptorImageInfo> images{};
+
+	for (size_t i = 0; i < textures.size(); i++)
+	{
+		vk::DescriptorImageInfo imageInfo{
+		.sampler = textures.at(i).textureSampler,
+		.imageView = textures.at(i).textureImageView,
+		.imageLayout = textures.at(i).imgLayout
+		};
+
+		images.push_back(imageInfo);
+
+
+	}
+
+	for (size_t img = 0; img < images.size(); img++)
+	{
+		/*descriptorWrites.push_back(
+			{
+			.dstSet = descripSet,
+			.dstBinding = binding,
+			.dstArrayElement = 0,
+			.descriptorCount = 1,
+			.descriptorType = textures.front().descriptorType,
+			.pImageInfo = &images.at(img)
+			}
+		);
+		binding += 1;*/
+		// SET BINDINGS FOR TEXTURE OBJECTS
+		ToastComponent::GetInstance()->addMessage("IMAGE UPDATE IS NOT YET SUPPORTED");
+	}
+
+	GDBuilderCxt->monster->vkMonsterStats.device.updateDescriptorSets(descriptorWrites, {});
+}
+
+void Shader::_lockingBuffers(std::vector<MonsterBuffer>* buffers, bool lock)
+{
+	if (buffers)
+	{
+		for (auto& buf : *buffers)
+		{
+			buf.bufferInUse(lock);
+		}
+	}
+	
+}
+
+void Shader::_lockingBuffers(std::vector<std::vector<MonsterBuffer>>* buffers, bool lock)
+{
+	if (buffers)
+	{
+		for (auto& frame : *buffers)
+		{
+			for (auto& buf : frame)
+			{
+				buf.bufferInUse(lock);
+			}
+		}
+	}
+}
+
 void Shader::frameUpdate(uint32_t frameIndex)
 {
 	if (frameUpdating)
 	{
-		if (frameJobs.empty())
+
+		if (frameCount >= MAX_FRAMES_IN_FLIGHT)
 		{
-			frameUpdating = false;
-			return;
+			if (frameJobs.front().swapping )
+			{
+				if (frameJobs.front().frameSwapTBuffer)
+				{
+					for (size_t i = 0; i < frameJobs.front().frameTBuffer->size(); i++)
+					{
+						auto& tBuf = frameJobs.front().frameTBuffer->at(i);
+
+						GDBuilderCxt->monster->deleteVMABuffer(
+							tBuf.explicitGetBuffer()->buffer,
+							tBuf.explicitGetBuffer()->alloc
+						);
+
+						tBuf.setBuffer(frameJobs.front().frameSwapTBuffer->at(i).releaseBuffer());
+
+					}
+				}
+				if (frameJobs.front().frameSwapFragBuf)
+				{
+					for (size_t i = 0; i < frameJobs.front().frameSwapFragBuf->size(); i++)
+					{
+						for (size_t j = 0; j < frameJobs.front().frameSwapFragBuf->at(i).size(); j++)
+						{
+							auto& fBuf = frameJobs.front().frameSwapFragBuf->at(i).at(j);
+
+							GDBuilderCxt->monster->deleteVMABuffer(
+								fBuf.explicitGetBuffer()->buffer,
+								fBuf.explicitGetBuffer()->alloc
+							);
+
+							fBuf.setBuffer(frameJobs.front().frameSwapFragBuf->at(i).at(j).releaseBuffer());
+						}
+
+					}
+				}
+				if (frameJobs.front().frameSwapVertBuf)
+				{
+					for (size_t i = 0; i < frameJobs.front().frameSwapVertBuf->size(); i++)
+					{
+						for (size_t j = 0; j < frameJobs.front().frameSwapVertBuf->at(i).size(); j++)
+						{
+							auto& vBuf = frameJobs.front().frameSwapVertBuf->at(i).at(j);
+
+							GDBuilderCxt->monster->deleteVMABuffer(
+								vBuf.explicitGetBuffer()->buffer,
+								vBuf.explicitGetBuffer()->alloc
+							);
+							vBuf.explicitGetBuffer()->buffer = VK_NULL_HANDLE;
+							vBuf.explicitGetBuffer()->alloc = VK_NULL_HANDLE;
+							vBuf.setBuffer(frameJobs.front().frameSwapVertBuf->at(i).at(j).releaseBuffer());
+						}
+
+					}
+				}
+
+				
+			}
+
+			// unlock
+			_lockingBuffers(frameJobs.front().frameTBuffer, false);
+			_lockingBuffers(frameJobs.front().frameFragBuf, false);
+			_lockingBuffers(frameJobs.front().frameVertBuf, false);
+			_lockingBuffers(frameJobs.front().frameSwapTBuffer, true);
+			_lockingBuffers(frameJobs.front().frameSwapFragBuf, true);
+			_lockingBuffers(frameJobs.front().frameSwapVertBuf, true);
+
+			frameJobs.erase(frameJobs.begin());
+			frameCount = 0;
+
+			if (frameJobs.empty())
+			{
+				frameUpdating = false;
+				return;
+			}
 		}
 
-		for (size_t i = 0; i < frameJobs.size(); i++)
+		if (frameJobs.front().swapping)
 		{
-			_frameUpdateDescriptor(frameIndex, frameJobs[i]);
+			_frameUpdateSwapping(frameIndex, frameJobs.front());
 		}
+		else {
+			_frameUpdateDescriptor(frameIndex, frameJobs.front());
+		}
+			
 
-		frameJobs.pop_back();
+		frameCount += 1;
+
+		
+
+		
 	}
 }
 // 0 - transform bindings
@@ -274,17 +505,19 @@ void Shader::frameUpdate(uint32_t frameIndex)
 	// 2 - vertex bindings
 	// >2 - image Bindings
 void Shader::_updateDescriptorWrites(
-	vk::raii::Device* device,
 	std::vector<vk::raii::DescriptorSets>* descriptorSets,
 	std::vector<MonsterBuffer>* tBuffer, // transform buffer only has one buffer per shader as such only frames-per-flight vector is used
 	std::vector<std::vector<MonsterBuffer>>* vertBuf,
-	std::vector<std::vector<MonsterBuffer>>* fragBuf,
-	const std::vector<vk::DescriptorSetLayoutBinding>& bindings // pipe the bindings function here, for use with virtual function. Mainly to set different discriptorTypes.
+	std::vector<std::vector<MonsterBuffer>>* fragBuf
 ) {
 
 	ToastComponent::GetInstance()->addMessage("UPDATING DESCRIPTOR WRITES : " + getName());
 	//ToastComponent::GetInstance()->addMessage("vertBuf : " + std::to_string(vertBuf->size()));
 	//ToastComponent::GetInstance()->addMessage("fragBuf : " + std::to_string(fragBuf->size()));
+	_lockingBuffers(tBuffer, true);
+	_lockingBuffers(fragBuf, true);
+	_lockingBuffers(vertBuf, true);
+
 	ShaderFrameSwitch frameSwitch = ShaderFrameSwitch();
 	frameSwitch.frameDescriptorSets = descriptorSets;
 	frameSwitch.frameTBuffer = tBuffer;
@@ -292,143 +525,32 @@ void Shader::_updateDescriptorWrites(
 	frameSwitch.frameVertBuf = vertBuf;
 	frameJobs.push_back(std::move(frameSwitch));
 	frameUpdating = true;
-	/*std::vector<vk::WriteDescriptorSet> descriptorWrites{};
-	std::vector<vk::DescriptorBufferInfo> bufferInfo{};
 
-	for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
-	{
-		uint32_t binding = 0;
+}
 
-		descriptorWrites.clear();
-		bufferInfo.clear();
-
-
-		vk::DescriptorBufferInfo binfo{
-			.buffer = tBuffer.at(i).getBuffer()->buffer,
-			.offset = vk::DeviceSize(0),
-			.range = sizeof(UniformBufferObject)
-		};
-		bufferInfo.push_back(std::move(binfo));
-
-		descriptorWrites.push_back({
-			.dstSet = descriptorSets->front().at(i),
-			.dstBinding = binding,
-			.dstArrayElement = 0,
-			.descriptorCount = 1,
-			.descriptorType = vk::DescriptorType::eUniformBuffer,
-			.pBufferInfo = &bufferInfo.back()
-			});
-		binding += 1;
-
-		ToastComponent::GetInstance()->addMessage("SET TRANSFROMS : " + getName());
-
-
-		if (!fragBuf.empty())
-		{
-			for(auto& buffer : fragBuf){
-				if (buffer.at(i).getBuffer()->bufferView != nullptr)
-				{
-
-					descriptorWrites.push_back(
-						{
-						.dstSet = descriptorSets->front()[i],
-						.dstBinding = binding,
-						.dstArrayElement = 0,
-						.descriptorCount = 1,
-						.descriptorType = bindings.at(binding).descriptorType,
-						.pTexelBufferView = &buffer.at(i).getBuffer()->bufferView
-						}
-					);
-
-					binding += 1;
-
-					ToastComponent::GetInstance()->addMessage("SET FRAG : BUFFER VIEW " + getName());
-				}
-				else {
-					vk::DescriptorBufferInfo binfo{
-					.buffer = buffer.at(i).getBuffer()->buffer,
-					.offset = vk::DeviceSize(0),
-					.range = buffer.at(i).getBuffer()->bufferSize
-					};
-					bufferInfo.push_back(std::move(binfo));
-
-					descriptorWrites.push_back(
-						{
-						.dstSet = descriptorSets->front()[i],
-						.dstBinding = binding,
-						.dstArrayElement = 0,
-						.descriptorCount = 1,
-						.descriptorType = bindings.at(binding).descriptorType,
-						.pBufferInfo = &bufferInfo.back(),
-						}
-						);
-
-					binding += 1;
-
-					ToastComponent::GetInstance()->addMessage("SET FRAG : BUFFER " + getName());
-				}
-
-
-			}
-
-		}
-
-		if (!vertBuf.empty())
-		{
-
-			for (auto& buffer: vertBuf)
-			{
-				if (buffer.at(i).getBuffer()->bufferView != nullptr)
-				{
-					descriptorWrites.push_back(
-						{
-						.dstSet = descriptorSets->front()[i],
-						.dstBinding = binding,
-						.dstArrayElement = 0,
-						.descriptorCount = 1,
-						.descriptorType = bindings.at(binding).descriptorType,
-						.pTexelBufferView = &buffer.at(i).getBuffer()->bufferView
-						}
-					);
-					binding += 1;
-
-					ToastComponent::GetInstance()->addMessage("SET VERT : " + getName());
-				}
-				else {
-					vk::DescriptorBufferInfo binfo{
-					.buffer = buffer.at(i).getBuffer()->buffer,
-					.offset = vk::DeviceSize(0),
-					.range = buffer.at(i).getBuffer()->bufferSize
-					};
-					bufferInfo.push_back(std::move(binfo));
-					descriptorWrites.push_back(
-						{
-						.dstSet = descriptorSets->front()[i],
-						.dstBinding = binding,
-						.dstArrayElement = 0,
-						.descriptorCount = 1,
-						.descriptorType = bindings.at(binding).descriptorType,
-						.pBufferInfo = &bufferInfo.back()
-						}
-					);
-					binding += 1;
-
-					ToastComponent::GetInstance()->addMessage("SET VERT : " + getName());
-				}
-
-
-			}
-
-		}
-
-
-		ToastComponent::GetInstance()->addMessage("WRITING TO DESCRIPTORS : " + getName());
-
-		device->updateDescriptorSets(descriptorWrites, {});
-
-
-	}*/
-
+void Shader::_swapDescriptorWrites(std::vector<vk::raii::DescriptorSets>* descriptorSets, std::vector<MonsterBuffer>* tBuffer, std::vector<std::vector<MonsterBuffer>>* vertBuf, std::vector<std::vector<MonsterBuffer>>* fragBuf, std::vector<MonsterBuffer>* tSwapBuffer, std::vector<std::vector<MonsterBuffer>>* vertSwapBuf, std::vector<std::vector<MonsterBuffer>>* fragSwapBuf)
+{
+	ToastComponent::GetInstance()->addMessage("SWAPING DESCRIPTOR WRITES : " + getName());
+	
+	// Lock Buffers
+	_lockingBuffers(tBuffer, true);
+	_lockingBuffers(fragBuf, true);
+	_lockingBuffers(vertBuf, true);
+	_lockingBuffers(tSwapBuffer, true);
+	_lockingBuffers(fragSwapBuf, true);
+	_lockingBuffers(vertSwapBuf, true);
+	
+	ShaderFrameSwitch frameSwitch = ShaderFrameSwitch();
+	frameSwitch.frameDescriptorSets = descriptorSets;
+	frameSwitch.frameTBuffer = tBuffer;
+	frameSwitch.frameFragBuf = fragBuf;
+	frameSwitch.frameVertBuf = vertBuf;
+	frameSwitch.frameSwapTBuffer = tSwapBuffer;
+	frameSwitch.frameSwapVertBuf = vertSwapBuf;
+	frameSwitch.frameSwapFragBuf = fragSwapBuf;
+	frameSwitch.swapping = true;
+	frameJobs.push_back(std::move(frameSwitch));
+	frameUpdating = true;
 }
 
 void Shader::loadShader()

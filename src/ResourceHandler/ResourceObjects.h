@@ -388,7 +388,7 @@ struct ShaderFrameSwitch {
 	std::vector<std::vector<MonsterBuffer>>* frameVertBuf;
 	std::vector<std::vector<MonsterBuffer>>* frameFragBuf;
 
-	std::vector<std::vector<MonsterBuffer>>* frameSwapTBuffer;
+	std::vector<MonsterBuffer>* frameSwapTBuffer;
 	std::vector<std::vector<MonsterBuffer>>* frameSwapVertBuf;
 	std::vector<std::vector<MonsterBuffer>>* frameSwapFragBuf;
 
@@ -811,7 +811,7 @@ namespace hRes {
 	private:
 		
 		std::shared_ptr<vulkanUtils::Shader> shaders = std::make_shared<vulkanUtils::Shader>();
-		std::vector<vk::DeviceSize> allocatingBufferSizes{sizeof(UniformBufferObject)};
+		std::vector<AllocatingBufferInfo> allocatingBufferSizes{AllocatingBufferInfo(sizeof(UniformBufferObject),0)};
 	public:
 
 		const char* name;
@@ -841,9 +841,9 @@ namespace hRes {
 
 		std::vector<vk::raii::DescriptorSets> descritorSets{};
 
-		virtual const std::vector<vk::DeviceSize>& getAllocatingBufferInfo() { return allocatingBufferSizes; }
+		virtual const std::vector<AllocatingBufferInfo>& getAllocatingBufferInfo() { return allocatingBufferSizes; }
 
-		void setAllocatingBufferInfo(std::vector<vk::DeviceSize> buffers) { allocatingBufferSizes = buffers; }
+		void setAllocatingBufferInfo(std::vector<AllocatingBufferInfo> buffers) { allocatingBufferSizes = buffers; }
 
 		virtual void allocateBufferInfo(std::vector<std::vector<MonsterBuffer>>& buffers) {
 			if (buffers.size() != getAllocatingBufferInfo().size())
@@ -867,7 +867,8 @@ namespace hRes {
 		
 
 		virtual void updateDescriptorWrites(vk::raii::Device* device) {
-			shaders->_updateDescriptorWrites(device, transformBuffers, descritorSets.front(),fragBuffers, allocatingBufferSizes.back());
+			throw std::runtime_error("Default descriptor write not set");
+			//shaders->_updateDescriptorWrites(descritorSets, &transformBuffers,fragBuffers, allocatingBufferSizes.back());
 		}
 
 		/*void setColor(const glm::vec3& col) {
@@ -953,7 +954,7 @@ namespace hRes {
 		ColorBufferObject colBufObj = ColorBufferObject();
 
 		SampleCube(const char* name_p) : Mesh(name_p) {
-			setAllocatingBufferInfo({ sizeof(UniformBufferObject), sizeof(ColorBufferObject) });
+			setAllocatingBufferInfo({ AllocatingBufferInfo(sizeof(UniformBufferObject),0), AllocatingBufferInfo(sizeof(ColorBufferObject),1)});
 		}
 
 		void updateDescriptorWrites(vk::raii::Device* device) override {
@@ -986,7 +987,7 @@ namespace hRes {
 			//rotation.y = 90.0f;
 			scale = glm::vec3(500.f);
 			position = glm::vec3(0, 200.f, 0);
-			setAllocatingBufferInfo({ sizeof(UniformBufferObject), sizeof(SkyBufferObject) });
+			setAllocatingBufferInfo({ AllocatingBufferInfo(sizeof(UniformBufferObject),0), AllocatingBufferInfo(sizeof(SkyBufferObject),1)});
 
 		}
 
@@ -1022,7 +1023,7 @@ namespace hRes {
 			//rotation.y = 90.0f;
 			scale = glm::vec3(1300.0f);
 			rotation.z = 180.f;
-			setAllocatingBufferInfo({ sizeof(UniformBufferObject), sizeof(SkyTexBufferObject) });
+			setAllocatingBufferInfo({ AllocatingBufferInfo(sizeof(UniformBufferObject),0), AllocatingBufferInfo(sizeof(SkyTexBufferObject),1)});
 			skyTexBufObj.offset = 0.466f;
 			skyTexBufObj.smoothness = 0.413f;
 		}

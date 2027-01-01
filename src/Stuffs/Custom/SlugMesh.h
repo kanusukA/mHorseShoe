@@ -298,10 +298,11 @@ public:
 			fragSwitchBuffer.push_back({});
 
 			// curve buffer
-			AllocatingBufferInfo curveInfo = AllocatingBufferInfo(fontsData.at(currentFont).curveTexSize);
+			AllocatingBufferInfo curveInfo = AllocatingBufferInfo(fontsData.at(currentFont).curveTexSize,1);
 			curveInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
 			curveInfo.memCreateFlags = VmaAllocationCreateFlagBits::VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VmaAllocationCreateFlagBits::VMA_ALLOCATION_CREATE_MAPPED_BIT;
 			curveInfo.memUsage = VmaMemoryUsage::VMA_MEMORY_USAGE_AUTO;
+			curveInfo.descriptorType = vk::DescriptorType::eUniformTexelBuffer;
 			
 			MonsterBuffer curveBuffer = MonsterBuffer();
 			builderCxt->monster->createMonsterBuffer(curveInfo, &curveBuffer);
@@ -312,10 +313,11 @@ public:
 			fragSwitchBuffer.at(i).push_back(std::move(curveBuffer));
 			memcpy(fragSwitchBuffer.back().back().getBuffer()->allocInfo.pMappedData, fontsData.at(currentFont).curveTexData.bytes.data(), fontsData.at(currentFont).curveTexSize);
 
-			AllocatingBufferInfo bandInfo = AllocatingBufferInfo(fontsData.at(currentFont).bandTexSize);
+			AllocatingBufferInfo bandInfo = AllocatingBufferInfo(fontsData.at(currentFont).bandTexSize,2);
 			bandInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
 			bandInfo.memCreateFlags = VmaAllocationCreateFlagBits::VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT | VmaAllocationCreateFlagBits::VMA_ALLOCATION_CREATE_MAPPED_BIT;
 			bandInfo.memUsage = VmaMemoryUsage::VMA_MEMORY_USAGE_AUTO;
+			bandInfo.descriptorType = vk::DescriptorType::eUniformTexelBuffer;
 
 			MonsterBuffer bandBuffer = MonsterBuffer();
 			builderCxt->monster->createMonsterBuffer(bandInfo, &bandBuffer);
@@ -329,7 +331,8 @@ public:
 		}
 		
 		//shtooo
-		slugShader->updateTexelData(&fragBuffers,&fragSwitchBuffer, &descritorSets);
+		slugShader->_swapDescriptorWrites(&descritorSets, nullptr, nullptr, &fragBuffers, nullptr, nullptr, &fragSwitchBuffer);
+		
 
 	}
 
@@ -353,18 +356,22 @@ public:
 	void _loadAllocatingBuffers() {
 		FontData* selectedFont = &fontsData.at(currentFont);
 		allocatingBufferSizes = {};
-		allocatingBufferSizes.emplace_back(sizeof(UniformBufferObject));
-		AllocatingBufferInfo curveBufferInfo = AllocatingBufferInfo(selectedFont->curveTexSize);
+		allocatingBufferSizes.emplace_back(AllocatingBufferInfo(sizeof(UniformBufferObject),0));
+		AllocatingBufferInfo curveBufferInfo = AllocatingBufferInfo(selectedFont->curveTexSize,1);
 		curveBufferInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
-		AllocatingBufferInfo bandBufferInfo = AllocatingBufferInfo(selectedFont->bandTexSize);
+		curveBufferInfo.descriptorType = vk::DescriptorType::eUniformTexelBuffer;
+		AllocatingBufferInfo bandBufferInfo = AllocatingBufferInfo(selectedFont->bandTexSize,2);
 		bandBufferInfo.bufferUsage = vk::BufferUsageFlagBits::eUniformTexelBuffer;
+		bandBufferInfo.descriptorType = vk::DescriptorType::eUniformTexelBuffer;
 		allocatingBufferSizes.push_back(std::move(curveBufferInfo));
 		allocatingBufferSizes.push_back(std::move(bandBufferInfo));
-		allocatingBufferSizes.emplace_back(sizeof(SlugVertexUBO));
-		AllocatingBufferInfo atlasBuffer = AllocatingBufferInfo(sizeof(SlugData) * selectedFont->Slugs.size() * numberOfAltas);
+		allocatingBufferSizes.push_back(AllocatingBufferInfo(sizeof(SlugVertexUBO),3));
+		AllocatingBufferInfo atlasBuffer = AllocatingBufferInfo(sizeof(SlugData) * selectedFont->Slugs.size() * numberOfAltas,4);
 		atlasBuffer.bufferUsage = vk::BufferUsageFlagBits::eStorageBuffer;
-		AllocatingBufferInfo posBuffer = AllocatingBufferInfo(sizeof(glm::mat4x4) * maxCharLimit * numberOfAltas);
+		atlasBuffer.descriptorType = vk::DescriptorType::eStorageBuffer;
+		AllocatingBufferInfo posBuffer = AllocatingBufferInfo(sizeof(glm::mat4x4) * maxCharLimit * numberOfAltas,5);
 		posBuffer.bufferUsage = vk::BufferUsageFlagBits::eStorageBuffer;
+		posBuffer.descriptorType = vk::DescriptorType::eStorageBuffer;
 		allocatingBufferSizes.push_back(std::move(atlasBuffer)); // ATLAS BUFFER
 		allocatingBufferSizes.push_back(std::move(posBuffer)); // POSITIONAL BUFFER
 	}
@@ -379,7 +386,7 @@ public:
 	}
 
 	void updateDescriptorWrite(vk::raii::Device* device) override {
-		shader->_updateDescriptorWrites(device, &descritorSets, transformBuffers, vertexUboBuffer, fragBuffers, slugShader->getBindings().first); // vertex UBO is empty by default!
+		shader->_updateDescriptorWrites(&descritorSets, &transformBuffers, &vertexUboBuffer, &fragBuffers); // vertex UBO is empty by default!
 	}
 
 	virtual void allocateBufferInfo(std::vector<std::vector<MonsterBuffer>>* buffers) {

@@ -270,6 +270,8 @@ void MonsterBufferManager::createMonsterBuffer(const AllocatingBufferInfo& buffe
 		&info);
 	buffer->allocInfo = info;
 	buffer->bufferSize = bufferInfo.bufferSize;
+	buffer->descriptorType = bufferInfo.descriptorType;
+	buffer->binding = bufferInfo.binding;
 	
 	mbuffer->setBuffer(std::move(buffer));
 	
@@ -366,4 +368,14 @@ std::pair<vk::Buffer, VmaAllocation> MonsterBufferManager::createBuffer(
 	}
 
 	return { std::move(buffer),std::move(allocation) };
+}
+
+void MonsterBufferManager::deleteVMABuffer(vk::Buffer& buffer, VmaAllocation& allocation)
+{
+	vkDeviceWaitIdle(*vkMonsterStats->device);
+
+	vmaDestroyBuffer(vkMemAlloc.vmaAllocator, buffer, allocation);
+
+	buffer = VK_NULL_HANDLE;
+	allocation = VK_NULL_HANDLE;
 }

@@ -43,6 +43,8 @@ public:
 		VmaAllocationInfo* allocationInfo = nullptr
 	);
 
+	void deleteVMABuffer(vk::Buffer& buffer, VmaAllocation& allocation);
+
 	vk::raii::CommandBuffer begineSingleTimeCommands();
 	void endSingleTimeCommands(vk::raii::CommandBuffer&& commandBuffer);
 

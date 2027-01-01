@@ -4,24 +4,7 @@
 
 
 class SlugShader : public Shader {
-private:
-	bool frameUpdateQueued = false;
-	std::uint32_t framesProcessed = 0;
 
-	// Buffer<frame<>>
-	std::vector<std::vector<MonsterBuffer>>* frameCurBufQueue = {};
-	std::vector<std::vector<MonsterBuffer>>* frameNewBufQueue = {};
-	std::vector<vk::raii::DescriptorSets>* frameSetsQueue = {};
-
-	void _transferBuffers() {
-		for (size_t i = 0; i < frameCurBufQueue->size(); i++)
-		{
-			for (size_t j = 0; j < frameCurBufQueue->at(i).size(); j++)
-			{
-				frameCurBufQueue->at(i).at(j).setBuffer(frameNewBufQueue->at(i).at(j).releaseBuffer());
-			}
-		}
-	}
 
 
 public:
@@ -153,59 +136,6 @@ public:
 	//		framesProcessed += 1;
 	//	}
 	//}
-
-	// Do note that buffer Info is cruve and band but sets are complete, including transform, vertex etc.
-	void updateTexelData(std::vector<std::vector<MonsterBuffer>> *currentBuffers, std::vector<std::vector< MonsterBuffer >>* newBuffers, std::vector<vk::raii::DescriptorSets>* sets) {
-		
-		// lock buffers for no other operation are performed on them
-		for (size_t i = 0; i < currentBuffers->size(); i++)
-		{
-			for (size_t j = 0; j < currentBuffers->at(i).size(); j++)
-			{
-				currentBuffers->at(i).at(j).bufferInUse(true);
-			}
-		}
-		for (size_t i = 0; i < newBuffers->size(); i++)
-		{
-			for (size_t j = 0; j < newBuffers->at(i).size(); j++)
-			{
-				newBuffers->at(i).at(j).bufferInUse(true);
-			}
-		}
-
-		// set for update
-		frameCurBufQueue = currentBuffers;
-		frameNewBufQueue = newBuffers;
-		frameSetsQueue = sets;
-		frameUpdateQueued = true;
-
-
-
-		/*for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
-		{
-			std::vector<vk::WriteDescriptorSet> descriptorWrites{};
-
-			descriptorWrites.push_back({
-			.dstSet = sets.front().at(i),
-			.dstBinding = 1,
-			.descriptorCount = 1,
-			.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
-			.pTexelBufferView = &bufferInfo.at(0).bufferView
-			});
-
-			descriptorWrites.push_back({
-			.dstSet = sets.front().at(i),
-			.dstBinding = 2,
-			.descriptorCount = 1,
-			.descriptorType = vk::DescriptorType::eUniformTexelBuffer,
-			.pTexelBufferView = &bufferInfo.at(1).bufferView
-			});
-
-			GDBuilderCxt->monster->vkMonsterStats.device.updateDescriptorSets(descriptorWrites,{});
-		}*/
-		
-		
-	}
 
 	void initSlugShader(
 		uint32_t bandDataW, 
